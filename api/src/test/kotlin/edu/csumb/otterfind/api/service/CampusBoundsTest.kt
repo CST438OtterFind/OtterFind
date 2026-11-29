@@ -23,4 +23,14 @@ class CampusBoundsTest {
         assertFalse(isOnCampus(36.65, -121.80948), "west")
         assertFalse(isOnCampus(36.65, -121.78563), "east")
     }
+
+    @Test
+    fun `East Campus housing in Marina is on campus`() {
+        assertTrue(isOnCampus(36.6685, -121.7741))
+    }
+
+    @Test
+    fun `the gap between the two campuses is off campus`() {
+        assertFalse(isOnCampus(36.662, -121.782), "between main campus and East Campus")
+    }
 }

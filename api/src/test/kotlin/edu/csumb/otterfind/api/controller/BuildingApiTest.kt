@@ -34,11 +34,15 @@ class BuildingApiTest {
             registry.add("spring.datasource.password", postgres::getPassword)
         }
 
-        // OpenStreetMap's boundary for the main campus. Matches app/src/features/map/campus.ts.
+        // Campus zones. Match CAMPUS_ZONES in app/src/features/map/campus.ts and service/CampusBounds.kt.
         private const val SOUTH = 36.64632
         private const val WEST = -121.80947
         private const val NORTH = 36.66136
         private const val EAST = -121.78564
+        private const val EC_SOUTH = 36.663
+        private const val EC_WEST = -121.7855
+        private const val EC_NORTH = 36.674
+        private const val EC_EAST = -121.7685
     }
 
     @LocalServerPort
@@ -79,7 +83,8 @@ class BuildingApiTest {
         val offCampus = buildings().filterNot {
             val latitude = (it["latitude"] as Number).toDouble()
             val longitude = (it["longitude"] as Number).toDouble()
-            latitude in SOUTH..NORTH && longitude in WEST..EAST
+            (latitude in SOUTH..NORTH && longitude in WEST..EAST) ||
+                (latitude in EC_SOUTH..EC_NORTH && longitude in EC_WEST..EC_EAST)
         }
         assertTrue(offCampus.isEmpty(), "Off campus: $offCampus")
     }

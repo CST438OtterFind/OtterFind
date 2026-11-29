@@ -24,9 +24,14 @@ describe("isOnCampus", () => {
     expect(isOnCampus(36.66118, -121.80805)).toBe(true);
   });
 
+  it("accepts East Campus housing in Marina", () => {
+    expect(isOnCampus(36.6685, -121.7741)).toBe(true);
+  });
+
   it.each([
     ["AAFES Express", 36.64508, -121.80641],
     ["Trader Joe's", 36.66428, -121.80978],
+    ["the gap between the two campuses", 36.662, -121.782],
     ["Los Angeles", 34.05, -118.24],
   ])("rejects %s", (_name, latitude, longitude) => {
     expect(isOnCampus(latitude, longitude)).toBe(false);
@@ -69,6 +74,10 @@ describe("pinFromTap", () => {
   it("still drops a pin when the building list hasn't loaded", () => {
     const result = pinFromTap(36.6543, -121.7974, []);
     expect(result).toEqual({ ok: true, pin: { latitude: 36.6543, longitude: -121.7974, building: null, meters: null } });
+  });
+
+  it("drops a pin in East Campus housing", () => {
+    expect(pinFromTap(36.6685, -121.7741, []).ok).toBe(true);
   });
 
   it("refuses a pin off campus and says why", () => {
