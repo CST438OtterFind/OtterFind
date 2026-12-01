@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, Text, View } from "react-native";
 import { Camera, type CameraRef, GeoJSONSource, Layer, Map as MapLibreMap } from "@maplibre/maplibre-react-native";
-import { CAMPUS_BOUNDS } from "./campus";
+import { ALL_CAMPUS_BOUNDS, CAMPUS_BOUNDS, EAST_CAMPUS_BOUNDS, type Zone } from "./campus";
 import type { CampusMapProps } from "./CampusMap.types";
 import { FOCUS_ZOOM, LISTING_COLOR, MAP_COLORS, MAP_STYLE_URL, MASK_OPACITY, buildingsToGeoJson, listingsToGeoJson, offCampusMask, pinToGeoJson } from "./mapData";
 
-const { west, south, east, north } = CAMPUS_BOUNDS;
-const CAMPUS: [number, number, number, number] = [west, south, east, north];
+const toTuple = ({ west, south, east, north }: Zone): [number, number, number, number] => [west, south, east, north];
+const CAMPUS = toTuple(CAMPUS_BOUNDS);
+const EAST = toTuple(EAST_CAMPUS_BOUNDS);
+const MAX_BOUNDS = toTuple(ALL_CAMPUS_BOUNDS);
 
 /** The campus map on Android, drawn by MapLibre Native. */
 export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing }: CampusMapProps) {
@@ -23,6 +25,7 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
   useEffect(() => {
     if (!focus) return;
     if (focus.kind === "campus") camera.current?.fitBounds(CAMPUS, { duration: 500 });
+    else if (focus.kind === "east-campus") camera.current?.fitBounds(EAST, { duration: 500 });
     else camera.current?.easeTo({ center: [focus.longitude, focus.latitude], ...(focus.keepZoom ? {} : { zoom: FOCUS_ZOOM }), duration: 500 });
   }, [focus]);
 
@@ -38,7 +41,7 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
         }}
       >
         {/* On Android, maxBounds limits only the map's center, so the mask below shows the real edge. */}
-        <Camera initialViewState={initialViewState} ref={camera} minZoom={13.5} maxZoom={19} maxBounds={CAMPUS} />
+        <Camera initialViewState={initialViewState} ref={camera} minZoom={13.5} maxZoom={19} maxBounds={MAX_BOUNDS} />
         <GeoJSONSource id="off-campus-mask" data={mask}>
           <Layer id="off-campus-mask" type="fill" paint={{ "fill-color": MAP_COLORS.mask, "fill-opacity": MASK_OPACITY }} />
         </GeoJSONSource>

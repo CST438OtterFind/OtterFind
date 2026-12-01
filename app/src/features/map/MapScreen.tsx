@@ -96,6 +96,11 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
     setFocus({ kind: "campus", nonce: nonce.current });
   }, []);
 
+  const showEastCampus = useCallback(() => {
+    nonce.current += 1;
+    setFocus({ kind: "east-campus", nonce: nonce.current });
+  }, []);
+
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
@@ -113,13 +118,14 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
           </Text>
           <Text style={styles.subtitle}>Campus map</Text>
         </View>
-        <Pressable
-            accessibilityRole="button"
-            onPress={showWholeCampus}
-            style={styles.headerButton}
-        >
-          <Text style={styles.headerButtonText}>Show whole campus</Text>
-        </Pressable>
+        <View style={styles.headerButtons}>
+          <Pressable accessibilityRole="button" onPress={showWholeCampus} style={styles.headerButton}>
+            <Text numberOfLines={1} style={styles.headerButtonText}>Show whole campus</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={showEastCampus} style={styles.headerButton}>
+            <Text numberOfLines={1} style={styles.headerButtonText}>East Campus</Text>
+          </Pressable>
+        </View>
       </View>
       {/* Lifts the save form above the phone's keyboard. Android apps draw behind the keyboard by default. */}
       <KeyboardAvoidingView behavior="padding" style={[styles.body, wide && styles.bodyWide]}>
@@ -177,6 +183,7 @@ const styles = StyleSheet.create({
   },
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
   subtitle: { color: "#DCE6F1", fontSize: 13 },
+  headerButtons: { flexDirection: "row", gap: 8 },
   headerButton: { borderColor: "#FFFFFF", borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6 },
   headerButtonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
   body: { flex: 1 },

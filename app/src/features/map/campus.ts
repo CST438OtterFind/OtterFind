@@ -22,8 +22,8 @@ export type Pin = {
 const MAIN_CAMPUS: Zone = { west: -121.80947, south: 36.64632, east: -121.78564, north: 36.66136 };
 
 /**
- * CSUMB East Campus student housing (Frederick Park, Schoonover Park, Preston Park) in Marina, about
- * two miles northeast of the main campus. Based on OpenStreetMap's Preston Park neighbourhood, rounded
+ * CSUMB East Campus student housing (Frederick Park, Schoonover Park, Preston Park) in Marina, just
+ * northeast of the main campus. Based on OpenStreetMap's Preston Park neighbourhood, rounded
  * outward. The server mirrors this in api/src/main/kotlin/edu/csumb/otterfind/api/service/CampusBounds.kt.
  */
 const EAST_CAMPUS: Zone = { west: -121.7855, south: 36.663, east: -121.7685, north: 36.674 };
@@ -31,8 +31,14 @@ const EAST_CAMPUS: Zone = { west: -121.7855, south: 36.663, east: -121.7685, nor
 /** Everywhere a pin may go. To allow another area, add a zone here and to the server's CampusBounds.kt. */
 export const CAMPUS_ZONES: Zone[] = [MAIN_CAMPUS, EAST_CAMPUS];
 
-/** The smallest rectangle around every zone. */
-export const CAMPUS_BOUNDS: Zone = {
+/** The default map view and the "Show whole campus" button frame the main campus; East Campus has its own button. */
+export const CAMPUS_BOUNDS: Zone = MAIN_CAMPUS;
+
+/** The "East Campus" button frames the East Campus housing area. */
+export const EAST_CAMPUS_BOUNDS: Zone = EAST_CAMPUS;
+
+/** The smallest rectangle around every zone, so the map's pan limit can reach any of them. */
+export const ALL_CAMPUS_BOUNDS: Zone = {
   west: Math.min(...CAMPUS_ZONES.map((zone) => zone.west)),
   south: Math.min(...CAMPUS_ZONES.map((zone) => zone.south)),
   east: Math.max(...CAMPUS_ZONES.map((zone) => zone.east)),
@@ -43,15 +49,15 @@ export const CAMPUS_BOUNDS: Zone = {
  * The camera limit on web.
  *
  * On web, `maxBounds` limits the whole visible area, so at the exact campus limits a phone-sized
- * browser could only see about a third of the campus at once. This padding lets every screen shape
- * fit the whole campus, and the shaded mask shows the real edge. Android limits only the map's
- * center, so it uses {@link CAMPUS_BOUNDS} directly.
+ * browser could only see about a third of a campus at once. This padding lets every screen shape
+ * fit a campus, and the shaded mask shows the real edge. Android limits only the map's center, so
+ * it uses {@link ALL_CAMPUS_BOUNDS} directly.
  */
 export const WEB_CAMERA_BOUNDS: Zone = {
-  west: CAMPUS_BOUNDS.west - 0.006,
-  south: CAMPUS_BOUNDS.south - 0.0132,
-  east: CAMPUS_BOUNDS.east + 0.006,
-  north: CAMPUS_BOUNDS.north + 0.0132,
+  west: ALL_CAMPUS_BOUNDS.west - 0.006,
+  south: ALL_CAMPUS_BOUNDS.south - 0.0132,
+  east: ALL_CAMPUS_BOUNDS.east + 0.006,
+  north: ALL_CAMPUS_BOUNDS.north + 0.0132,
 };
 
 /** Whether a point is inside a campus zone. */

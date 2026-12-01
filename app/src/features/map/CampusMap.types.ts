@@ -4,6 +4,7 @@ import type { Pin } from "./campus";
 /** Asks the map to move. `nonce` changes on each request, so repeating the same request still moves it. */
 export type FocusRequest =
   | { kind: "campus"; nonce: number }
+  | { kind: "east-campus"; nonce: number }
   | { kind: "point"; latitude: number; longitude: number; nonce: number; keepZoom?: boolean };
 
 /** What both versions of the map accept. */

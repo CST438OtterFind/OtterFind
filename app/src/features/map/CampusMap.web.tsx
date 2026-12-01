@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type GeoJSONSource, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { CAMPUS_BOUNDS, WEB_CAMERA_BOUNDS, type Zone } from "./campus";
+import { CAMPUS_BOUNDS, EAST_CAMPUS_BOUNDS, WEB_CAMERA_BOUNDS, type Zone } from "./campus";
 import type { CampusMapProps } from "./CampusMap.types";
 import { FOCUS_ZOOM, LISTING_COLOR, MAP_COLORS, MAP_STYLE_URL, MASK_OPACITY, buildingsToGeoJson, listingsToGeoJson, offCampusMask, pinToGeoJson } from "./mapData";
 
@@ -150,6 +150,7 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
     const map = mapRef.current;
     if (!map || !focus) return;
     if (focus.kind === "campus") map.fitBounds(toBounds(CAMPUS_BOUNDS), { padding: FIT_PADDING });
+    else if (focus.kind === "east-campus") map.fitBounds(toBounds(EAST_CAMPUS_BOUNDS), { padding: FIT_PADDING });
     else map.easeTo({ center: [focus.longitude, focus.latitude], ...(focus.keepZoom ? {} : { zoom: FOCUS_ZOOM }) });
   }, [focus]);
 

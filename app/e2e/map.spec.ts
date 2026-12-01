@@ -137,6 +137,13 @@ test("show whole campus brings the view back after dragging away", async ({ page
   await expect(page.getByTestId("pin-summary")).toContainText(/Near .+ m away/);
 });
 
+test("the East Campus button is there and East Campus buildings can be pinned", async ({ page }) => {
+  await page.getByRole("button", { name: "East Campus", exact: true }).click();
+  await page.getByRole("button", { name: "Frederick Park", exact: true }).click();
+
+  await expect(page.getByTestId("pin-summary")).toContainText("At Frederick Park");
+});
+
 test("a failed API call shows the problem, and retrying recovers", async ({ page }) => {
   await page.route("**/api/buildings", (route) =>
     route.fulfill({
