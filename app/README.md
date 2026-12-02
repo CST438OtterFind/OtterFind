@@ -8,6 +8,7 @@ at the repo root, so install and run everything from the root. See the root `REA
 Signed out:
 
 - See the campus map with a marker for each building. The buildings come from the API.
+- Choose **East Campus**, or drag over to it, to see its streets and parks in place of the main campus buildings.
 - Drag and zoom. The map stops at the campus limit, and everything off campus is shaded.
 - Choose a building, search for one, or tap the map to drop a pin. Tapping off campus is refused.
 - Open **Messages** to see the inbox, open a conversation, and send a message. It runs on sample

@@ -19,15 +19,15 @@ const toBounds = ({ west, south, east, north }: Zone): [[number, number], [numbe
 ];
 
 /** The campus map on web, drawn by maplibre-gl. */
-export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing }: CampusMapProps) {
+export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing, onMoveEnd }: CampusMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
 
   // The map is created once, so its click handler reads the newest props from here.
-  const latest = useRef({ buildings, listings, onPressMap, onPressBuilding, onPressListing });
-  latest.current = { buildings, listings, onPressMap, onPressBuilding, onPressListing };
+  const latest = useRef({ buildings, listings, onPressMap, onPressBuilding, onPressListing, onMoveEnd });
+  latest.current = { buildings, listings, onPressMap, onPressBuilding, onPressListing, onMoveEnd };
 
   useEffect(() => {
     let map: MapLibreMap;
@@ -116,6 +116,11 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
       const building = latest.current.buildings.find((candidate) => candidate.id === hitsOn("buildings")[0]?.properties?.id);
       if (building) latest.current.onPressBuilding(building);
       else latest.current.onPressMap(lngLat.lat, lngLat.lng);
+    });
+
+    map.on("moveend", () => {
+      const { lat, lng } = map.getCenter();
+      latest.current.onMoveEnd?.(lat, lng);
     });
 
     for (const layer of ["buildings", "listings"]) {

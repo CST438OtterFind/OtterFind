@@ -139,11 +139,45 @@ test("show whole campus brings the view back after dragging away", async ({ page
   await expect(page.getByTestId("pin-summary")).toContainText(/Near .+ m away/);
 });
 
-test("the East Campus button is there and East Campus buildings can be pinned", async ({ page }) => {
+test("East Campus lists its own streets and parks in place of the main campus buildings", async ({ page }) => {
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "East Campus", exact: true }).click();
-  await page.getByRole("button", { name: "Frederick Park", exact: true }).click();
 
-  await expect(page.getByTestId("pin-summary")).toContainText("At Frederick Park");
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Library", exact: true })).toHaveCount(0);
+
+  await page.getByLabel("Search streets and parks").fill("dog park");
+  await page.getByRole("button", { name: "Schoonover Dog Park", exact: true }).click();
+  await expect(page.getByTestId("pin-summary")).toContainText("At Schoonover Dog Park");
+
+  await page.getByLabel("Search streets and parks").fill("");
+  await page.getByRole("button", { name: "Show whole campus" }).click();
+  await expect(page.getByRole("button", { name: "Library", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toHaveCount(0);
+});
+
+test("a tap in East Campus drops a pin anywhere and names a place there", async ({ page }) => {
+  await page.getByRole("button", { name: "East Campus", exact: true }).click();
+  await page.waitForTimeout(1_000);
+  const box = await canvasBox(page);
+  // The open land between Abrams Drive and Schoonover Road, away from every marker.
+  await page.mouse.click(box.x + box.width * 0.48, box.y + box.height * 0.77);
+
+  await expect(page.getByTestId("pin-summary")).toContainText(/Near .+ m away/);
+});
+
+test("dragging over to East Campus swaps the list without the button", async ({ page }) => {
+  const box = await canvasBox(page);
+  for (let drag = 0; drag < 2; drag += 1) {
+    await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.05, box.y + box.height * 0.5, { steps: 5 });
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+  }
+
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Library", exact: true })).toHaveCount(0);
 });
 
 test("a failed API call shows the problem, and retrying recovers", async ({ page }) => {
@@ -214,6 +248,13 @@ test.describe("accessibility", () => {
   };
 
   test("has no serious violations on load", async ({ page }) => {
+    expect(await seriousViolations(page)).toEqual([]);
+  });
+
+  test("has no serious violations on East Campus", async ({ page }) => {
+    await page.getByRole("button", { name: "East Campus", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toBeVisible();
+
     expect(await seriousViolations(page)).toEqual([]);
   });
 

@@ -14,6 +14,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Runs the real API against real Postgres, so the Flyway migration and its seed data are covered too. */
@@ -40,9 +41,9 @@ class BuildingApiTest {
         private const val NORTH = 36.66136
         private const val EAST = -121.78564
         private const val EC_SOUTH = 36.655
-        private const val EC_WEST = -121.778
-        private const val EC_NORTH = 36.665
-        private const val EC_EAST = -121.754
+        private const val EC_WEST = -121.7748
+        private const val EC_NORTH = 36.6668
+        private const val EC_EAST = -121.753
     }
 
     @LocalServerPort
@@ -70,6 +71,16 @@ class BuildingApiTest {
         val names = buildings().map { it["name"] as String }
         assertContains(names, "Library")
         assertContains(names, "Student Center")
+    }
+
+    @Test
+    fun `East Campus has its streets, parks, services and bus stops`() {
+        val names = buildings().map { it["name"] as String }
+        assertContains(names, "Abrams Drive")
+        assertContains(names, "Schoonover Dog Park")
+        assertContains(names, "Frederick Park II Laundromat")
+        assertContains(names, "Bus Stop: Bunker Hill / Yorktown")
+        assertFalse("Preston Park" in names, "Preston Park isn't part of CSUMB")
     }
 
     @Test

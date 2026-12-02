@@ -27,6 +27,23 @@ class CampusBoundsTest {
     @Test
     fun `East Campus housing in Marina is on campus`() {
         assertTrue(isOnCampus(36.661, -121.770))
+        assertTrue(isOnCampus(36.66508, -121.77167), "Trenton Half Court")
+        assertTrue(isOnCampus(36.65787, -121.75449), "Wedemeyer Half Court")
+    }
+
+    @Test
+    fun `each side of East Campus has a limit`() {
+        assertTrue(isOnCampus(36.655, -121.7748))
+        assertTrue(isOnCampus(36.6668, -121.753))
+        assertFalse(isOnCampus(36.65499, -121.765), "south")
+        assertFalse(isOnCampus(36.66681, -121.765), "north")
+        assertFalse(isOnCampus(36.661, -121.77481), "west")
+        assertFalse(isOnCampus(36.661, -121.75299), "east")
+    }
+
+    @Test
+    fun `the homes across Abrams Drive from East Campus are off campus`() {
+        assertFalse(isOnCampus(36.666, -121.777), "Carpenter Court")
     }
 
     @Test

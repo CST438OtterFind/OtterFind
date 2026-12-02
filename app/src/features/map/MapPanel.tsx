@@ -5,12 +5,20 @@ import { describeLocation, LISTING_TYPE_LABELS } from "@/features/listings/label
 import { SavePinForm } from "@/features/listings/SavePinForm";
 import type { Building, Listing } from "@/lib/api";
 import type { RequestStatus } from "@/lib/useRequest";
-import { type Pin, describePin, filterBuildings } from "./campus";
+import { type CampusArea, type Pin, describePin, filterBuildings } from "./campus";
 import { LISTING_AGE_COLORS, LISTING_AGE_LABELS } from "./mapData";
 
 const AGE_BANDS = Object.keys(LISTING_AGE_LABELS) as AgeBand[];
 
+/** East Campus is mostly homes, so its list is streets and parks instead of buildings. */
+const PLACE_WORDS: Record<CampusArea, { one: string; many: string; tab: string; search: string }> = {
+  main: { one: "building", many: "buildings", tab: "Buildings", search: "Search buildings" },
+  east: { one: "place", many: "places", tab: "Streets & parks", search: "Search streets and parks" },
+};
+
 type MapPanelProps = {
+  /** The part of campus the buildings are from. */
+  area: CampusArea;
   buildings: Building[];
   status: "loading" | "slow" | "ready" | "error";
   errorMessage: string | null;
@@ -37,6 +45,7 @@ type MapPanelProps = {
 
 /** Shows the dropped pin, the form that saves it, and the lists of buildings and saved listings beside the map. */
 export function MapPanel({
+  area,
   buildings,
   status,
   errorMessage,
@@ -57,6 +66,7 @@ export function MapPanel({
   onOpenListing,
   style,
 }: MapPanelProps) {
+  const words = PLACE_WORDS[area];
   const [search, setSearch] = useState("");
   const [chosenView, setChosenView] = useState<"buildings" | "listings" | null>(null);
   const [listingFilter, setListingFilter] = useState<"all" | "mine">("all");
@@ -88,7 +98,7 @@ export function MapPanel({
             </Pressable>
           </>
         ) : (
-          <Text style={styles.hint}>Choose a building, or tap the map to drop a pin.</Text>
+          <Text style={styles.hint}>Choose a {words.one}, or tap the map to drop a pin.</Text>
         )}
       </View>
 
@@ -129,7 +139,7 @@ export function MapPanel({
       {!saving && signedIn ? (
         <View accessibilityRole="radiogroup" style={styles.views}>
           <ViewChoice label="Listings" selected={view === "listings"} onPress={() => setChosenView("listings")} />
-          <ViewChoice label="Buildings" selected={view === "buildings"} onPress={() => setChosenView("buildings")} />
+          <ViewChoice label={words.tab} selected={view === "buildings"} onPress={() => setChosenView("buildings")} />
         </View>
       ) : null}
 
@@ -254,8 +264,8 @@ export function MapPanel({
 
       {!saving && view === "buildings" ? (
         <TextInput
-          accessibilityLabel="Search buildings"
-          placeholder="Search buildings"
+          accessibilityLabel={words.search}
+          placeholder={words.search}
           placeholderTextColor="#55636F"
           value={search}
           onChangeText={setSearch}
@@ -267,7 +277,7 @@ export function MapPanel({
         <View style={styles.state}>
           <ActivityIndicator color="#112E51" />
           <Text style={styles.stateText}>
-            {status === "slow" ? "Waking the server. On the free hosting plan this can take a minute." : "Loading buildings…"}
+            {status === "slow" ? "Waking the server. On the free hosting plan this can take a minute." : `Loading ${words.many}…`}
           </Text>
         </View>
       ) : null}
@@ -289,7 +299,7 @@ export function MapPanel({
           data={matches}
           keyExtractor={(building) => String(building.id)}
           keyboardShouldPersistTaps="handled"
-          ListEmptyComponent={<Text style={styles.stateText}>No buildings match “{search.trim()}”.</Text>}
+          ListEmptyComponent={<Text style={styles.stateText}>No {words.many} match “{search.trim()}”.</Text>}
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"

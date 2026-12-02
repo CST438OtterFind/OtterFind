@@ -6,7 +6,7 @@ import { useListings } from "@/features/listings/useListings";
 import { useNow } from "@/features/listings/useNow";
 import type { Building, Listing } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { type Pin, pinFromBuilding, pinFromTap } from "./campus";
+import { type CampusArea, type Pin, areaNear, buildingsIn, pinFromBuilding, pinFromTap } from "./campus";
 import { CampusMap } from "./CampusMap";
 import type { FocusRequest } from "./CampusMap.types";
 import { MapPanel } from "./MapPanel";
@@ -18,7 +18,8 @@ const WIDE_LAYOUT_MIN_WIDTH = 768;
 const openListing = (listing: Listing) => router.push(`/items/${listing.id}`);
 
 /**
- * The whole-campus map: every saved pin colored by age, the buildings, and a pin you can name and save.
+ * The whole-campus map: every saved pin colored by age, the buildings in the part of campus being looked at,
+ * and a pin you can name and save.
  *
  * @param focusListingId - A listing to center on, for PRD-5's "Show on map".
  */
@@ -31,6 +32,8 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
   const [notice, setNotice] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const [area, setArea] = useState<CampusArea>("main");
+  const visibleBuildings = useMemo(() => buildingsIn(buildings, area), [buildings, area]);
   const nonce = useRef(0);
   const centeredOn = useRef<number | null>(null);
 
@@ -91,12 +94,17 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
     [retryListings],
   );
 
+  const mapMoved = useCallback((latitude: number, longitude: number) => setArea(areaNear(latitude, longitude)), []);
+
+  // These set the area themselves, because a browser that can't draw the map never reports a move.
   const showWholeCampus = useCallback(() => {
+    setArea("main");
     nonce.current += 1;
     setFocus({ kind: "campus", nonce: nonce.current });
   }, []);
 
   const showEastCampus = useCallback(() => {
+    setArea("east");
     nonce.current += 1;
     setFocus({ kind: "east-campus", nonce: nonce.current });
   }, []);
@@ -131,7 +139,7 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
       <KeyboardAvoidingView behavior="padding" style={[styles.body, wide && styles.bodyWide]}>
         <View style={styles.map}>
           <CampusMap
-            buildings={buildings}
+            buildings={visibleBuildings}
             pin={pin}
             focus={focus}
             listings={listings}
@@ -139,10 +147,12 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
             onPressMap={tapMap}
             onPressBuilding={chooseBuilding}
             onPressListing={openListing}
+            onMoveEnd={mapMoved}
           />
         </View>
         <MapPanel
-          buildings={buildings}
+          area={area}
+          buildings={visibleBuildings}
           status={status}
           errorMessage={errorMessage}
           onRetry={retry}

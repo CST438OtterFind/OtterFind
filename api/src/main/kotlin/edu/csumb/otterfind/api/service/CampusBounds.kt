@@ -6,9 +6,8 @@ private data class Zone(val west: Double, val south: Double, val east: Double, v
 private val CAMPUS_ZONES = listOf(
     // Main campus.
     Zone(west = -121.80947, south = 36.64632, east = -121.78564, north = 36.66136),
-    // East Campus housing (Marina) — the residential block below the Abrams Drive roundabout,
-    // between Abrams Drive, Schoonover Road and Inter-Garrison Road. Keep in step with campus.ts.
-    Zone(west = -121.778, south = 36.655, east = -121.754, north = 36.665),
+    // East Campus housing (Marina).
+    Zone(west = -121.7748, south = 36.655, east = -121.753, north = 36.6668),
 )
 
 /** Whether a point is inside a campus zone. The app checks too, but only for quick feedback. */

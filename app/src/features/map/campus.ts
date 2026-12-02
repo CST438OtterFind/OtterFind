@@ -22,11 +22,10 @@ export type Pin = {
 const MAIN_CAMPUS: Zone = { west: -121.80947, south: 36.64632, east: -121.78564, north: 36.66136 };
 
 /**
- * CSUMB East Campus student housing in Marina, just northeast of the main campus: the residential
- * block below the Abrams Drive roundabout, between Abrams Drive, Schoonover Road and Inter-Garrison
- * Road. The server mirrors this in api/src/main/kotlin/edu/csumb/otterfind/api/service/CampusBounds.kt.
+ * OpenStreetMap's boundary for CSUMB's East Campus housing in Marina, rounded outward. The server mirrors
+ * this in api/src/main/kotlin/edu/csumb/otterfind/api/service/CampusBounds.kt.
  */
-const EAST_CAMPUS: Zone = { west: -121.778, south: 36.655, east: -121.754, north: 36.665 };
+const EAST_CAMPUS: Zone = { west: -121.7748, south: 36.655, east: -121.753, north: 36.6668 };
 
 /** Everywhere a pin may go. To allow another area, add a zone here and to the server's CampusBounds.kt. */
 export const CAMPUS_ZONES: Zone[] = [MAIN_CAMPUS, EAST_CAMPUS];
@@ -80,6 +79,21 @@ export function distanceMeters(latitudeA: number, longitudeA: number, latitudeB:
   return 2 * EARTH_RADIUS_METERS * Math.asin(Math.sqrt(a));
 }
 
+/** The two parts of campus, each with its own list of places. */
+export type CampusArea = "main" | "east";
+
+/** Which part of campus a point is in, or closest to if it's between them. */
+export function areaNear(latitude: number, longitude: number): CampusArea {
+  const metersTo = ({ west, south, east, north }: Zone) =>
+    distanceMeters(latitude, longitude, (south + north) / 2, (west + east) / 2);
+  return metersTo(EAST_CAMPUS) < metersTo(MAIN_CAMPUS) ? "east" : "main";
+}
+
+/** The buildings, or East Campus streets and parks, in one part of campus. */
+export function buildingsIn(buildings: Building[], area: CampusArea): Building[] {
+  return buildings.filter((building) => areaNear(building.latitude, building.longitude) === area);
+}
+
 /** Finds the building closest to a point, or null if the list is empty. */
 export function nearestBuilding(
   buildings: Building[],
@@ -103,7 +117,7 @@ export function pinFromTap(
   if (!isOnCampus(latitude, longitude)) {
     return { ok: false, message: "That spot is off campus. Pins must be on the CSUMB campus." };
   }
-  const nearest = nearestBuilding(buildings, latitude, longitude);
+  const nearest = nearestBuilding(buildingsIn(buildings, areaNear(latitude, longitude)), latitude, longitude);
   return { ok: true, pin: { latitude, longitude, building: nearest?.building ?? null, meters: nearest?.meters ?? null } };
 }
 

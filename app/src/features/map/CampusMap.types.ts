@@ -22,4 +22,6 @@ export type CampusMapProps = {
   onPressBuilding: (building: Building) => void;
   /** Called when the user taps a saved listing's pin. */
   onPressListing: (listing: Listing) => void;
+  /** Called with the map's center each time it stops moving. */
+  onMoveEnd?: (latitude: number, longitude: number) => void;
 };

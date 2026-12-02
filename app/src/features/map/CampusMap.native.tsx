@@ -11,7 +11,7 @@ const EAST = toTuple(EAST_CAMPUS_BOUNDS);
 const MAX_BOUNDS = toTuple(ALL_CAMPUS_BOUNDS);
 
 /** The campus map on Android, drawn by MapLibre Native. */
-export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing }: CampusMapProps) {
+export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing, onMoveEnd }: CampusMapProps) {
   const camera = useRef<CameraRef>(null);
   // The camera can't animate until it's ready, so a map that opens on a pin has to start there.
   const [initialViewState] = useState(() =>
@@ -38,6 +38,10 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
         onPress={(event) => {
           const [longitude, latitude] = event.nativeEvent.lngLat;
           onPressMap(latitude, longitude);
+        }}
+        onRegionDidChange={(event) => {
+          const [longitude, latitude] = event.nativeEvent.center;
+          onMoveEnd?.(latitude, longitude);
         }}
       >
         {/* On Android, maxBounds limits only the map's center, so the mask below shows the real edge. */}
