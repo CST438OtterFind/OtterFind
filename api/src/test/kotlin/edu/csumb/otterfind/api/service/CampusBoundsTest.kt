@@ -26,7 +26,7 @@ class CampusBoundsTest {
 
     @Test
     fun `East Campus housing in Marina is on campus`() {
-        assertTrue(isOnCampus(36.6685, -121.7741))
+        assertTrue(isOnCampus(36.661, -121.770))
     }
 
     @Test

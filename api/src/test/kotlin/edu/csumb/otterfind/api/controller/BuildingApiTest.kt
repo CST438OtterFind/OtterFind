@@ -39,10 +39,10 @@ class BuildingApiTest {
         private const val WEST = -121.80947
         private const val NORTH = 36.66136
         private const val EAST = -121.78564
-        private const val EC_SOUTH = 36.663
-        private const val EC_WEST = -121.7855
-        private const val EC_NORTH = 36.674
-        private const val EC_EAST = -121.7685
+        private const val EC_SOUTH = 36.655
+        private const val EC_WEST = -121.778
+        private const val EC_NORTH = 36.665
+        private const val EC_EAST = -121.754
     }
 
     @LocalServerPort

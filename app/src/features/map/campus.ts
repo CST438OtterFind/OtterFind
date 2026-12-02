@@ -22,11 +22,11 @@ export type Pin = {
 const MAIN_CAMPUS: Zone = { west: -121.80947, south: 36.64632, east: -121.78564, north: 36.66136 };
 
 /**
- * CSUMB East Campus student housing (Frederick Park, Schoonover Park, Preston Park) in Marina, just
- * northeast of the main campus. Based on OpenStreetMap's Preston Park neighbourhood, rounded
- * outward. The server mirrors this in api/src/main/kotlin/edu/csumb/otterfind/api/service/CampusBounds.kt.
+ * CSUMB East Campus student housing in Marina, just northeast of the main campus: the residential
+ * block below the Abrams Drive roundabout, between Abrams Drive, Schoonover Road and Inter-Garrison
+ * Road. The server mirrors this in api/src/main/kotlin/edu/csumb/otterfind/api/service/CampusBounds.kt.
  */
-const EAST_CAMPUS: Zone = { west: -121.7855, south: 36.663, east: -121.7685, north: 36.674 };
+const EAST_CAMPUS: Zone = { west: -121.778, south: 36.655, east: -121.754, north: 36.665 };
 
 /** Everywhere a pin may go. To allow another area, add a zone here and to the server's CampusBounds.kt. */
 export const CAMPUS_ZONES: Zone[] = [MAIN_CAMPUS, EAST_CAMPUS];

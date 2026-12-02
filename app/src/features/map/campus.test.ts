@@ -25,7 +25,7 @@ describe("isOnCampus", () => {
   });
 
   it("accepts East Campus housing in Marina", () => {
-    expect(isOnCampus(36.6685, -121.7741)).toBe(true);
+    expect(isOnCampus(36.661, -121.77)).toBe(true);
   });
 
   it.each([
@@ -77,7 +77,7 @@ describe("pinFromTap", () => {
   });
 
   it("drops a pin in East Campus housing", () => {
-    expect(pinFromTap(36.6685, -121.7741, []).ok).toBe(true);
+    expect(pinFromTap(36.661, -121.77, []).ok).toBe(true);
   });
 
   it("refuses a pin off campus and says why", () => {

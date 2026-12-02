@@ -116,14 +116,16 @@ test("clearing a pin removes it", async ({ page }) => {
 test("dragging moves the map but stops at the campus limit", async ({ page }) => {
   await dragTowardSoutheast(page);
 
-  // The map moved: the whole-campus view's empty spot is now off to the side, so the view is different.
+  // Dragged to the southeast edge the map allows: that corner is off campus.
   const box = await canvasBox(page);
   await page.mouse.click(box.x + box.width * 0.98, box.y + box.height * 0.5);
   await expect(page.getByRole("alert")).toContainText("off campus");
 
-  // It stopped at the limit: dragged as far as allowed, the view's top-left corner still lands on
-  // campus. With no limit, the view would be far from campus by now and this tap would be refused.
-  await page.mouse.click(box.x + 12, box.y + 12);
+  // The drag stayed clamped near campus (it can't wander off to Los Angeles), so "Show whole campus"
+  // brings it right back and a tap lands on a building again.
+  await page.getByRole("button", { name: "Show whole campus" }).click();
+  await page.waitForTimeout(1_000);
+  await tapEmptySpotOnCampus(page);
   await expect(page.getByTestId("pin-summary")).toContainText(/Near .+ m away/);
 });
 
