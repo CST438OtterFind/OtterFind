@@ -2,7 +2,7 @@
 
 [Back to the Project 03 guide](README.md)
 
-**Team:** `p3_s1_group_07 (Group 7)` · **Repo:** `https://github.com/CST438OtterFind/OtterFind` · **Last updated:** `11/2/26`
+**Team:** `p3_s1_group_07 (Group 7)` · **Repo:** `https://github.com/CST438OtterFind/OtterFind` · **Last updated:** `12/2/26`
 
 ---
 
@@ -43,18 +43,19 @@ account baseline (sign in with GitHub and Google, update profile, delete account
 stories specific to your product.
 
 - **MVP stories:** `PRD-1, PRD-2, PRD-3, PRD-4, PRD-5, PRD-6, PRD-7` (listed in section 5), plus the account baseline: sign in with GitHub and Google, update profile, delete account.
+- **Stretch story:** `PRD-8`
 - **Vertical slice:** PRD-4: Post a lost item with where it was last seen, then a second user
    finds it and adds a sighting (PRD-7) the owner can see, on web and Android. This is what the Playwright test
    walks and what the demo opens with.
 - **Not building (this term):**
-  - Anything beyond the CSUMB campus.
+  - Anything beyond the CSUMB main campus and East Campus housing.
   - An iOS app (we ship web and Android only).
   - Rewards or payments for returning an item.
   - Ownership verification or claim checks for found items.
 
 ## 5. User stories and acceptance criteria
 
-One row per MVP story. Each GitHub issue links to its story ID (`PRD-3`) and each story has at
+One row per MVP or stretch story. Each GitHub issue links to its story ID (`PRD-3`) and each story has at
 least one acceptance criterion in **Given / When / Then** form that someone outside the team could
 test.
 
@@ -67,6 +68,7 @@ test.
 | PRD-5 | As someone who wants to help the person who lost the item, I want to be able to find where the item was last seen and go to that place on the map.             | **Given** I am signed in and a lost item "Grey tabby cat" was posted with building "Library" and a map pin, **when** I open the item and tap "Show on map", **then** the map opens centered on that pin with the building and last-seen time shown. **Given** an item has no map pin, **when** I open it, **then** I see its building only and no "Show on map" button. |
 | PRD-6 | As someone who lost or found an item, I want to message the other person in the app so that we can arrange to return it without sharing personal contact info. | **Given** I am signed in and viewing someone else's post, **when** I tap "Message" and send "I think I saw your cat by the library", **then** the conversation appears in both users' inboxes with the post linked. **Given** I am the post owner, **when** I reply, **then** the other user sees my reply in the same conversation. **Given** I am viewing my own post, **then** no "Message" button is shown. |
 | PRD-7 | As someone who spotted a lost item, I want to add a sighting with where and when I saw it so that the owner knows where it is now.                             | **Given** I am signed in and viewing "Grey tabby cat", **when** I add a sighting with building "Student Center", a map pin and the time, **then** the sighting appears on the item, newest first, and the owner sees it on their post. **Given** I leave the building empty, **when** I submit, **then** I see which field is wrong and nothing is added. |
+| PRD-8 | As a CSUMB student or staff member in East Campus housing, I want to drop and view map pins for items lost in East Campus, so that OtterFind covers where I actually live, not just the main campus. | **Given** I am on the campus map, **when** I choose "East Campus", **then** the map moves there and the list shows its streets, parks and other shared places instead of the main campus buildings. **Given** I am signed in and viewing East Campus, **when** I choose "Abrams Drive Park", enter "Red bike helmet" and save the pin, **then** it appears on the home page with that place. **Given** I tap a spot in East Campus with no marker, **when** the pin drops, **then** it is named after the nearest East Campus place. **Given** I am on the map, **when** I tap outside the main campus and East Campus, **then** I see "That spot is off campus" and no pin is dropped. |
 
 ## 6. Technical Plan
 
@@ -188,3 +190,4 @@ flowchart TB
 | `11/2`  | `4` | Daniel - updated PRD                 |
 | `11/2`  | `5` | Tony - updated PRD                   |
 | `11/2`  | `6` | Rian - updated PRD, added ERD, Mermaid Chart|
+| `12/2`  | `58` | Brandon - added PRD-8 (East Campus) as a stretch story |
