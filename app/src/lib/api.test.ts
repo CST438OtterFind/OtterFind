@@ -4,6 +4,7 @@ import {
   createListing,
   deleteListing,
   exchangeGitHubCode,
+  exchangeGoogleCode,
   getBuildings,
   getConversation,
   getListing,
@@ -246,6 +247,21 @@ describe("listing requests", () => {
 
     expect(request()[0]).toMatch(/\/test\/token\?email=e2e-user%40example\.test$/);
     expect(headers().Authorization).toBeUndefined();
+  });
+});
+
+describe("exchangeGoogleCode", () => {
+  const body = { code: "google-code", codeVerifier: "verifier", redirectUri: "http://localhost:8081/auth" };
+  it("posts the code and verifier without a prior app token", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, { token: "google-app-token", user: { id: 2 } }));
+    await expect(exchangeGoogleCode(body)).resolves.toMatchObject({ token: "google-app-token" });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/auth\/google$/);
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify(body));
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
+  });
+  it("preserves a provider conflict message", async () => {
+    fetchMock.mockResolvedValue(respondWith(409, { detail: "Sign in with GitHub." }));
+    await expect(exchangeGoogleCode(body)).rejects.toMatchObject({ status: 409, message: "Sign in with GitHub." });
   });
 });
 

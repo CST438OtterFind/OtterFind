@@ -18,11 +18,29 @@ Restart Expo after changing public environment variables.
 Click **Continue with GitHub** and approve access. The popup returns to `/auth` and closes;
 the original window exchanges the code with the API, saves the app JWT, and shows the listings.
 Signing out and signing in again should reuse the same account. Cancelled sign-in should leave
-you signed out. Google remains a placeholder; this milestone enables GitHub on web.
+you signed out. Both GitHub and Google web sign-in use this session flow.
 
 For a deployed web client, register its HTTPS `/auth` callback on GitHub and add it to
 `GITHUB_REDIRECT_URIS` on the API. Also set the API's `APP_CORS_ORIGINS` to allow that web origin,
 and supply `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_GITHUB_CLIENT_ID` when building the web app.
+
+## Google sign-in on web
+
+Create a Google Auth platform **Web application** OAuth client. Register JavaScript origin
+`http://localhost:8081` and redirect URI `http://localhost:8081/auth`.
+Set `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+in the root `.env`; both client-ID values must match. The secret is API-only.
+`GOOGLE_REDIRECT_URIS` defaults to the local callback. Restart the API and Expo after configuration changes.
+
+Start the API and web app as above, then click **Continue with Google**. The client requests only
+`openid email profile`; the API exchanges the code with PKCE, verifies Google's ID token,
+and issues an OtterFind JWT. Returning Google users reuse their account. If the email already
+belongs to a GitHub identity, sign-in returns 409 naming GitHub; provider accounts are never linked.
+Use a different email to test successful Google account creation.
+
+For deployment, register the HTTPS web `/auth` callback in Google Cloud, add it to the API's
+`GOOGLE_REDIRECT_URIS`, and configure `APP_CORS_ORIGINS`. Provide `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+and `EXPO_PUBLIC_API_URL` at web build time. Google native sign-in remains a separate milestone.
 
 The Expo app lives at the repository root. The Spring Boot API remains in `api/`. The map, the listings and
 the app's routes are in `app/`, which shares one install with the root through npm workspaces.
