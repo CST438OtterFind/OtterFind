@@ -102,7 +102,7 @@ In another terminal:
 EXPO_PUBLIC_TEST_ACCOUNT=true npm run web
 ```
 
-Choose **Use test account**. You'll see six seeded listings, and any pin you save goes to your local
+Choose **Use test account**. You'll see seven seeded listings, and any pin you save goes to your local
 Postgres. The test account only exists under `compose.e2e.yml`, so it can't be used on the deployed API. Plain
 `docker compose up` runs the same stack with no test account or test data.
 
