@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ItemDetailsScreen from './screens/ItemDetailsScreen';
-import ReportItemScreen from './screens/ReportItemScreen';
 
 type SignInProps = {
   onGoogleSignIn?: () => void;
@@ -23,13 +21,6 @@ export default function App({
 }: SignInProps) {
   const [currentScreen, setCurrentScreen] = useState('home');
 
-  if (currentScreen === 'item-details') {
-    return <ItemDetailsScreen onBack={() => setCurrentScreen('home')} />;
-  }
-
-  if (currentScreen === 'report-item') {
-    return <ReportItemScreen onBack={() => setCurrentScreen('home')} />;
-  }
 
   return (
     <View style={styles.screen}>
@@ -60,10 +51,6 @@ export default function App({
         {googleError ? <Text role="alert" style={styles.error}>{googleError}</Text> : null}
         <Text style={styles.note}>Sign in to browse and report campus finds.</Text>
 
-        <View style={styles.testButtons}>
-          <SignInButton label="Test Item Details" onPress={() => setCurrentScreen('item-details')} />
-          <SignInButton label="Test Report an Item" onPress={() => setCurrentScreen('report-item')} />
-        </View>
       </View>
     </View>
   );
