@@ -19,7 +19,6 @@ export default function App({
   onGoogleSignIn, googleReady = false, googleBusy = false, googleError = null,
   onGitHubSignIn, githubReady = false, githubBusy = false, githubError = null,
 }: SignInProps) {
-  const [currentScreen, setCurrentScreen] = useState('home');
 
 
   return (
@@ -112,5 +111,4 @@ const styles = StyleSheet.create({
   buttonLabel: { color: '#1C2A22', fontSize: 15, fontWeight: '600' },
   error: { color: '#8A0B20', fontSize: 14, lineHeight: 20, marginTop: 14, textAlign: 'center' },
   note: { color: '#77837B', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
-  testButtons: { gap: 12, marginTop: 20 },
 });
