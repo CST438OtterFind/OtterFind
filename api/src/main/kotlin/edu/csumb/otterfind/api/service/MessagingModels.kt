@@ -43,19 +43,21 @@ fun ConversationRow.includes(userId: Long): Boolean = userId == requesterId || u
 /** Builds the response for a conversation, as seen by [viewerId], who must be one of its two people. */
 fun ConversationRow.toResponse(viewerId: Long): ConversationResponse {
     val other = if (viewerId == requesterId) ParticipantResponse(ownerId, ownerName) else ParticipantResponse(requesterId, requesterName)
-    val last = if (lastMessageId != null && lastSenderId != null && lastText != null && lastSentAt != null) {
-        MessageResponse(lastMessageId, id, lastSenderId, lastSenderId == viewerId, lastText, lastSentAt)
-    } else {
-        null
-    }
     return ConversationResponse(
         id = id,
         item = ConversationItemResponse(itemId, itemTitle, listingType, BuildingSummary(buildingId, buildingName)),
         otherParticipant = other,
-        lastMessage = last,
+        lastMessage = lastMessage(viewerId),
         createdAt = createdAt,
         lastActivityAt = lastSentAt ?: createdAt,
     )
+}
+
+/** The newest message, or null when nobody has written yet (the join leaves all four columns empty). */
+private fun ConversationRow.lastMessage(viewerId: Long): MessageResponse? {
+    if (lastMessageId == null || lastSenderId == null) return null
+    if (lastText == null || lastSentAt == null) return null
+    return MessageResponse(lastMessageId, id, lastSenderId, lastSenderId == viewerId, lastText, lastSentAt)
 }
 
 /** Builds the response for a message, as seen by [viewerId]. */
