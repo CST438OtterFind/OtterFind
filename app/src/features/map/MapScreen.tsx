@@ -99,27 +99,20 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
   return (
     <View style={styles.screen}>
       <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
-        <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to Home"
-            onPress={() => router.replace("/")}
-            style={styles.backButton}
-        >
-          <Text style={styles.backButtonText}>← Back</Text>
-        </Pressable>
-        <View style={styles.headerCenter} pointerEvents="none">
+        <View style={[styles.headerCenter, wide && styles.headerCenterWide]} pointerEvents="none">
           <Text accessibilityRole="header" style={styles.title}>
             OtterFind
           </Text>
           <Text style={styles.subtitle}>Campus map</Text>
         </View>
-        <Pressable
-            accessibilityRole="button"
-            onPress={showWholeCampus}
-            style={styles.headerButton}
-        >
-          <Text style={styles.headerButtonText}>Show whole campus</Text>
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back to Home" onPress={() => router.replace("/")} style={styles.backButton}>
+            <Text style={styles.backButtonText}>← Back</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={showWholeCampus} style={styles.headerButton}>
+            <Text style={styles.headerButtonText}>Show whole campus</Text>
+          </Pressable>
+        </View>
       </View>
       {/* Lifts the save form above the phone's keyboard. Android apps draw behind the keyboard by default. */}
       <KeyboardAvoidingView behavior="padding" style={[styles.body, wide && styles.bodyWide]}>
@@ -166,15 +159,8 @@ export function MapScreen({ focusListingId = null }: { focusListingId?: number |
 
 const styles = StyleSheet.create({
   screen: { backgroundColor: "#FFFFFF", flex: 1 },
-  header: {
-    alignItems: "center",
-    backgroundColor: "#112E51",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingBottom: 10,
-    paddingHorizontal: 14,
-    minHeight: 70,
-  },
+  header: {alignItems: "center", backgroundColor: "#112E51", justifyContent: "center", paddingBottom: 10, paddingHorizontal: 14, minHeight: 70, gap: 8,},
+  headerActions: {width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "space-between",},
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
   subtitle: { color: "#DCE6F1", fontSize: 13 },
   headerButton: { borderColor: "#FFFFFF", borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6 },
@@ -187,5 +173,6 @@ const styles = StyleSheet.create({
   panelNarrowSaving: { height: "72%" },
   backButton: { borderColor: "#FFFFFF", borderRadius: 8, borderWidth: 1, paddingHorizontal: 10, paddingVertical: 6, zIndex: 1,},
   backButtonText: {color: "#FFFFFF", fontSize: 13, fontWeight: "600",},
-  headerCenter: { position: "absolute", left: 0, right: 0, bottom: 10, alignItems: "center",},
+  headerCenter: {alignItems: "center",},
+  headerCenterWide: {position: "absolute", left: 0, right: 0, bottom: 10,},
 });
