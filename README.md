@@ -46,6 +46,37 @@ JDK you have.
 **On Windows,** use `copy` where these steps say `cp`, `.\gradlew.bat` where they say `./gradlew`, and run
 `openssl` in Git Bash.
 
+### Chocolatey on Windows
+
+**You don't need Chocolatey.** The API, the web app and the tests don't use it. Expo's Windows guide uses it for one
+thing, JDK 17 for the [Android](#android) build, and the
+[Temurin 17 installer](https://adoptium.net/temurin/releases/?version=17) works instead.
+
+To install JDK 17 with Chocolatey:
+
+1. Open **PowerShell** with **Run as administrator**. Chocolatey's standard install and `choco install` both need it.
+2. Skip this step if `choco --version` already prints a version. Otherwise run Chocolatey's official install
+   command, which changes the execution policy for this window only. It downloads and runs a script, so read
+   [the script](https://community.chocolatey.org/install.ps1) and [Chocolatey's instructions](https://chocolatey.org/install)
+   first:
+
+   ```powershell
+   Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+   ```
+
+3. Close PowerShell, open it as administrator again, and check that Chocolatey is installed. This prints its version:
+
+   ```powershell
+   choco --version
+   ```
+
+4. Install JDK 17, then check that `microsoft-openjdk17` is in the list:
+
+   ```powershell
+   choco install -y microsoft-openjdk17
+   choco list
+   ```
+
 ## Quick start: the API and the web app
 
 1. Clone the repo:
