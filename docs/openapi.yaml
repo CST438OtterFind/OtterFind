@@ -64,6 +64,59 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /auth/google:
+    post:
+      operationId: signInWithGoogle
+      summary: Exchange a Google authorization code for an OtterFind session
+      description: >
+        Follows Appendix I. The web app sends the code, PKCE verifier and exact registered
+        redirect URI. The API verifies the Google ID-token signature, issuer, audience and expiration, reuses the account by provider ID
+        or creates a USER account using its verified email. An email already associated
+        with another identity produces 409 and never links accounts. The Google token is not returned.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeExchangeRequest"
+      responses:
+        "200":
+          description: Signed in; app JWT expires after APP_JWT_TTL (default one hour)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid input, disallowed callback, rejected code or unverified email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: Email belongs to another identity; detail names the original provider
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: Google is unavailable or returned an invalid identity response
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Google sign-in credentials are not configured on the API
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/buildings:
     get:
       operationId: listBuildings

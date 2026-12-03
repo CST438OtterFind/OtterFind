@@ -50,6 +50,7 @@ class SecurityConfig {
                 // Campus reference data with nothing about any user. Only reading is public.
                 authorize(HttpMethod.GET, "/api/buildings", permitAll)
                 authorize(HttpMethod.POST, "/auth/github", permitAll)
+                authorize(HttpMethod.POST, "/auth/google", permitAll)
                 authorize(anyRequest, authenticated)
             }
             exceptionHandling {
