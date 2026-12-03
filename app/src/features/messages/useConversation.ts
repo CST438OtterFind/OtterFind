@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "./errors";
 import { checkMessage } from "./format";
-import { getConversation, listMessages, sendMessage } from "./sampleMessages";
+import { getConversation, listMessages, sendMessage } from "@/lib/api";
 import type { Conversation, Message } from "./types";
 
 type Status = "loading" | "ready" | "error";
 
-/** Where a conversation's data comes from: the sample store for now, the API once it exists. */
+/** Where a conversation's data comes from. Tests pass their own. */
 export type ConversationApi = {
   get: (conversationId: number) => Promise<Conversation>;
   list: (conversationId: number) => Promise<Message[]>;
   send: (conversationId: number, text: string) => Promise<Message>;
 };
 
-const SAMPLE_API: ConversationApi = { get: getConversation, list: listMessages, send: sendMessage };
+const API: ConversationApi = { get: (id) => getConversation(id), list: (id) => listMessages(id), send: (id, text) => sendMessage(id, text) };
 
 /**
  * Loads one conversation and its messages, and sends new ones. The screen calls `load` when it opens
@@ -22,7 +22,7 @@ const SAMPLE_API: ConversationApi = { get: getConversation, list: listMessages, 
  * @param conversationId - From the page's address. A bad link gives NaN, which loads as not found.
  * @param api - Where to load from and send to. Tests pass their own.
  */
-export function useConversation(conversationId: number, api: ConversationApi = SAMPLE_API) {
+export function useConversation(conversationId: number, api: ConversationApi = API) {
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState<Status>("loading");

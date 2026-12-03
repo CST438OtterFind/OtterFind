@@ -21,3 +21,21 @@ FROM (VALUES
 ) AS v(email, building, listing_type, category, item_name, description, floor, latitude, longitude, age)
 JOIN users u ON u.email = v.email
 JOIN buildings b ON b.name = v.building;
+
+-- A conversation (PRD-6), so the test account's inbox isn't empty: Test Otter asks Other Otter about the car keys.
+-- Deleting the users above deletes it too, so a rerun doesn't duplicate it.
+INSERT INTO conversations (item_listing_id, requester_id, created_at)
+SELECT l.id, asker.id, now() - INTERVAL '2 hours'
+FROM item_listings l
+JOIN users poster ON poster.id = l.owner_id AND poster.email = 'e2e-other@example.test'
+JOIN users asker ON asker.email = 'e2e-user@example.test'
+WHERE l.item_name = 'Car keys on lanyard';
+
+INSERT INTO messages (conversation_id, sender_id, text, sent_at)
+SELECT c.id, sender.id, v.text, now() - v.age
+FROM (VALUES
+    ('e2e-user@example.test',  'Hi! I think those are my keys. Is there a blue tag on the lanyard?', INTERVAL '2 hours'),
+    ('e2e-other@example.test', 'Yes, a blue tag. They''re at the Dining Commons front desk.',        INTERVAL '90 minutes')
+) AS v(email, text, age)
+JOIN users sender ON sender.email = v.email
+JOIN conversations c ON c.requester_id = (SELECT id FROM users WHERE email = 'e2e-user@example.test');

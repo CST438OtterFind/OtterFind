@@ -11,10 +11,12 @@ import {
 } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
 import { colors } from "./colors";
 import { MAX_MESSAGE_LENGTH, type MessageRow, itemSummary, messageRows, messageTime } from "./format";
 import { MessagesHeader } from "./MessagesHeader";
+import { SignInPrompt } from "./SignInPrompt";
 import { useConversation } from "./useConversation";
 
 /** A character count appears once a message gets this close to the limit. */
@@ -27,12 +29,12 @@ type ConversationScreenProps = {
 
 /**
  * One conversation (PRD-6): who it's with, the item it's about, the messages, and a box to send more.
- * It runs on the sample store in `sampleMessages.ts` until the messaging API and sign-in exist.
  */
 export function ConversationScreen({ conversationId }: ConversationScreenProps) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const now = useNow();
+  const { status: session } = useSession();
   const { conversation, messages, status, errorMessage, load, send, sending, sendError, clearSendError } =
     useConversation(conversationId);
   const [draft, setDraft] = useState("");
@@ -40,8 +42,8 @@ export function ConversationScreen({ conversationId }: ConversationScreenProps) 
 
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load]),
+      if (session === "signedIn") void load();
+    }, [load, session]),
   );
 
   const rows = useMemo(() => messageRows(messages, now), [messages, now]);
@@ -50,6 +52,15 @@ export function ConversationScreen({ conversationId }: ConversationScreenProps) 
   const submit = async () => {
     if (await send(draft)) setDraft("");
   };
+
+  if (session !== "signedIn") {
+    return (
+      <View style={styles.screen}>
+        <MessagesHeader title="Conversation" onBack={goBack} />
+        {session === "signedOut" ? <SignInPrompt /> : null}
+      </View>
+    );
+  }
 
   if (!conversation) {
     return (
@@ -80,20 +91,24 @@ export function ConversationScreen({ conversationId }: ConversationScreenProps) 
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <MessagesHeader title={otherParticipant.displayName} onBack={goBack} />
 
-      {/* Once the item page is a route, this card links to it. */}
-      <View accessible accessibilityLabel={`About ${item.itemName}. ${itemSummary(item)}`} style={styles.itemCard}>
+      <Pressable
+        accessibilityRole="link"
+        accessibilityLabel={`About ${item.title}. ${itemSummary(item)}. Opens the listing`}
+        onPress={() => router.push(`/items/${item.id}`)}
+        style={({ pressed }) => [styles.itemCard, pressed && styles.itemCardPressed]}
+      >
         <View style={styles.itemThumb}>
-          <Text style={styles.itemThumbText}>{item.itemName.charAt(0).toUpperCase()}</Text>
+          <Text style={styles.itemThumbText}>{item.title.charAt(0).toUpperCase()}</Text>
         </View>
         <View style={styles.itemBody}>
           <Text numberOfLines={1} style={styles.itemName}>
-            {item.itemName}
+            {item.title}
           </Text>
           <Text numberOfLines={1} style={styles.itemMeta}>
             {itemSummary(item)}
           </Text>
         </View>
-      </View>
+      </Pressable>
 
       {errorMessage ? (
         <Text accessibilityLiveRegion="polite" style={styles.banner}>
@@ -202,6 +217,7 @@ const styles = StyleSheet.create({
     marginTop: 12,
     padding: 10,
   },
+  itemCardPressed: { backgroundColor: colors.pressed },
   itemThumb: {
     alignItems: "center",
     backgroundColor: colors.pressed,

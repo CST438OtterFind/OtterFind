@@ -134,5 +134,5 @@ export function listingLabel(type: ListingType): string {
 
 /** Whether the item was lost or found, and where, such as "Lost · Library". */
 export function itemSummary(item: ConversationItem): string {
-  return item.buildingName ? `${listingLabel(item.listingType)} · ${item.buildingName}` : listingLabel(item.listingType);
+  return `${listingLabel(item.listingType)} · ${item.building.name}`;
 }

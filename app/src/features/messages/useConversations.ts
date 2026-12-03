@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { errorText } from "./errors";
-import { listConversations } from "./sampleMessages";
+import { listConversations } from "@/lib/api";
 import type { Conversation } from "./types";
 
 type Status = "loading" | "ready" | "error";
