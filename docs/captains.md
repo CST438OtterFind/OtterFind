@@ -1,4 +1,4 @@
-gi # Merge Captains: `<team name>`
+# Merge Captains: `<team name>`
 
 [Back to the Project 03 guide](README.md#the-merge-captain-and-deputy)
 
