@@ -4,6 +4,8 @@ import edu.csumb.otterfind.api.config.AppProperties
 import edu.csumb.otterfind.api.service.AccountService
 import edu.csumb.otterfind.api.service.AppTokenService
 import edu.csumb.otterfind.api.service.GitHubIdentityClient
+import edu.csumb.otterfind.api.service.GoogleIdentityClient
+import edu.csumb.otterfind.api.service.ProviderIdentity
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
@@ -27,7 +29,7 @@ data class CodeExchangeRequest(
 /** Public account fields returned after sign-in. */
 data class AuthUserResponse(val id: Long, val email: String?, val displayName: String, val role: String)
 
-/** The app token is distinct from GitHub's provider token, which never leaves the identity client. */
+/** The app token is distinct from provider tokens, which never leave the identity clients. */
 data class AuthResponse(val token: String, val user: AuthUserResponse)
 
 /** Stateless backend code exchange from Appendix I, sections 3.4 and 3.5. */
@@ -35,6 +37,7 @@ data class AuthResponse(val token: String, val user: AuthUserResponse)
 @RequestMapping("/auth")
 class AuthController(
     private val github: GitHubIdentityClient,
+    private val google: GoogleIdentityClient,
     private val accounts: AccountService,
     private val tokens: AppTokenService,
     private val properties: AppProperties,
@@ -45,7 +48,19 @@ class AuthController(
         if (request.redirectUri !in properties.oauth.github.redirectUris) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "This sign-in callback URL is not allowed.")
         }
-        val identity = github.exchange(request.code, request.codeVerifier, request.redirectUri)
+        return finish(github.exchange(request.code, request.codeVerifier, request.redirectUri))
+    }
+
+    /** Completes the Google web code flow; ID tokens are verified by the Google identity client. */
+    @PostMapping("/google")
+    fun google(@Valid @RequestBody request: CodeExchangeRequest): ResponseEntity<AuthResponse> {
+        if (request.redirectUri !in properties.oauth.google.redirectUris) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "This sign-in callback URL is not allowed.")
+        }
+        return finish(google.exchange(request.code, request.codeVerifier, request.redirectUri))
+    }
+
+    private fun finish(identity: ProviderIdentity): ResponseEntity<AuthResponse> {
         val user = accounts.findOrCreate(identity)
         val response = AuthResponse(
             tokens.issueFor(user),

@@ -20,12 +20,20 @@ data class AppProperties(
     /** Provider credentials used by the backend token exchange (Appendix I, section 3.4). */
     data class OAuth(
         val github: GitHub = GitHub(),
+        val google: Google = Google(),
     )
 
     /** The client ID is public; the client secret stays on the API. */
     data class GitHub(
         val clientId: String = "",
         val clientSecret: String = "",
+        val redirectUris: List<String> = listOf("http://localhost:8081/auth"),
+    )
+
+    /** Google web credentials for code exchange and ID-token audience validation (Appendix I, section 4.3). */
+    data class Google(
+        val webClientId: String = "",
+        val webClientSecret: String = "",
         val redirectUris: List<String> = listOf("http://localhost:8081/auth"),
     )
 

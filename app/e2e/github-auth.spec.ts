@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { stubGoogleDiscovery } from "./support";
+
+test.beforeEach(async ({ context }) => { await stubGoogleDiscovery(context); });
 
 /** Exercises the real popup and callback while stubbing the external provider and API responses. */
 test("GitHub popup returns to auth, exchanges the matching PKCE verifier and signs into the feed", async ({ page, context }) => {
