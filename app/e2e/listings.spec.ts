@@ -374,19 +374,4 @@ test.describe("signed out", () => {
     await expect(page.getByText("Continue with Google")).toBeVisible();
     await page.close();
   });
-
-  test("the sign-in page still reaches the team's test screens and the map", async ({ browser }) => {
-    const page = await browser.newPage({ baseURL: "http://localhost:8081" });
-    await stubBaseMap(page);
-    await page.goto("/");
-
-    await page.getByRole("button", { name: "Test Report an Item" }).click();
-    await expect(page.getByText("Report an Item", { exact: true })).toBeVisible();
-    await page.getByText("Go Back").click();
-
-    await page.getByRole("link", { name: "View campus map" }).click();
-    await expect(page).toHaveURL(/\/map$/);
-    await expect(page.locator("canvas.maplibregl-canvas")).toBeVisible();
-    await page.close();
-  });
 });

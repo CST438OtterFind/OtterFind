@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import ItemDetailsScreen from './screens/ItemDetailsScreen';
-import ReportItemScreen from './screens/ReportItemScreen';
 
 type SignInProps = {
   onGoogleSignIn?: () => void;
@@ -21,15 +19,7 @@ export default function App({
   onGoogleSignIn, googleReady = false, googleBusy = false, googleError = null,
   onGitHubSignIn, githubReady = false, githubBusy = false, githubError = null,
 }: SignInProps) {
-  const [currentScreen, setCurrentScreen] = useState('home');
 
-  if (currentScreen === 'item-details') {
-    return <ItemDetailsScreen onBack={() => setCurrentScreen('home')} />;
-  }
-
-  if (currentScreen === 'report-item') {
-    return <ReportItemScreen onBack={() => setCurrentScreen('home')} />;
-  }
 
   return (
     <View style={styles.screen}>
@@ -60,10 +50,6 @@ export default function App({
         {googleError ? <Text role="alert" style={styles.error}>{googleError}</Text> : null}
         <Text style={styles.note}>Sign in to browse and report campus finds.</Text>
 
-        <View style={styles.testButtons}>
-          <SignInButton label="Test Item Details" onPress={() => setCurrentScreen('item-details')} />
-          <SignInButton label="Test Report an Item" onPress={() => setCurrentScreen('report-item')} />
-        </View>
       </View>
     </View>
   );
@@ -125,5 +111,4 @@ const styles = StyleSheet.create({
   buttonLabel: { color: '#1C2A22', fontSize: 15, fontWeight: '600' },
   error: { color: '#8A0B20', fontSize: 14, lineHeight: 20, marginTop: 14, textAlign: 'center' },
   note: { color: '#77837B', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
-  testButtons: { gap: 12, marginTop: 20 },
 });
