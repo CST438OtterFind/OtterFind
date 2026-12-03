@@ -303,9 +303,11 @@ paths:
                 - id: 7
                   item:
                     id: 12
-                    itemName: Grey tabby cat
+                    title: Grey tabby cat
                     listingType: LOST
-                    buildingName: Library
+                    building:
+                      id: 25
+                      name: Library
                   otherParticipant:
                     id: 4
                     displayName: Maya R.
@@ -656,22 +658,28 @@ components:
           type: string
           format: date-time
     ConversationItem:
-      description: The item a conversation is about, as a short summary of its listing
+      description: The item a conversation is about, as a short summary of its listing. The fields match `Listing`.
       type: object
-      required: [id, itemName, listingType, buildingName]
+      required: [id, title, listingType, building]
       properties:
         id:
           type: integer
           format: int64
-        itemName:
+        title:
           type: string
           examples: [Grey tabby cat]
         listingType:
-          type: string
-          enum: [LOST, FOUND]
-        buildingName:
-          type: [string, "null"]
-          examples: [Library]
+          $ref: "#/components/schemas/ListingType"
+        building:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+              examples: [Library]
     Participant:
       description: A person in a conversation. Only what the other person needs to see.
       type: object

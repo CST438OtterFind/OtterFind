@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ApiError, deleteListing } from "@/lib/api";
+import { ApiError, deleteListing, startConversation } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import type { Pin } from "@/features/map/campus";
 import { CampusMap } from "@/features/map/CampusMap";
@@ -26,6 +26,8 @@ export function ListingScreen({ id }: { id: number }) {
   const { listing, status, error, retry } = useListing(id);
   const { buildings } = useBuildings();
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [messageError, setMessageError] = useState<string | null>(null);
+  const [startingConversation, setStartingConversation] = useState(false);
   const now = useNow();
   const insets = useSafeAreaInsets();
 
@@ -44,6 +46,21 @@ export function ListingScreen({ id }: { id: number }) {
       goBack();
     } catch (caught) {
       setDeleteError(caught instanceof ApiError ? caught.message : "Something went wrong deleting this listing.");
+    }
+  };
+
+  // Starts a conversation with the poster, or reopens the one you already have, then opens it (PRD-6).
+  const message = async () => {
+    if (startingConversation) return;
+    setMessageError(null);
+    setStartingConversation(true);
+    try {
+      const conversation = await startConversation(id);
+      router.push(`/messages/${conversation.id}`);
+    } catch (caught) {
+      setMessageError(caught instanceof ApiError ? caught.message : "Something went wrong opening this conversation.");
+    } finally {
+      setStartingConversation(false);
     }
   };
 
@@ -99,6 +116,23 @@ export function ListingScreen({ id }: { id: number }) {
               </>
             ) : null}
 
+            {/* PRD-6: no Message button on your own post. */}
+            {!listing.mine && sessionStatus === "signedIn" ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ busy: startingConversation }}
+                onPress={() => void message()}
+                style={styles.primaryButton}
+              >
+                <Text style={styles.primaryButtonText}>{startingConversation ? "Opening…" : "Message"}</Text>
+              </Pressable>
+            ) : null}
+            {messageError ? (
+              <Text role="alert" style={styles.error}>
+                {messageError}
+              </Text>
+            ) : null}
+
             {listing.mine ? (
               <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.dangerButton}>
                 <Text style={styles.dangerButtonText}>Delete listing</Text>
@@ -132,6 +166,8 @@ const styles = StyleSheet.create({
   error: { backgroundColor: "#FBE9EC", borderRadius: 8, color: "#8A0B20", fontSize: 14, padding: 10 },
   button: { alignSelf: "flex-start", borderColor: "#112E51", borderRadius: 8, borderWidth: 1, marginTop: 4, paddingHorizontal: 12, paddingVertical: 8 },
   buttonText: { color: "#112E51", fontSize: 14, fontWeight: "600" },
+  primaryButton: { alignSelf: "flex-start", backgroundColor: "#112E51", borderRadius: 8, marginTop: 12, paddingHorizontal: 16, paddingVertical: 10 },
+  primaryButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "600" },
   dangerButton: { alignSelf: "flex-start", borderColor: "#8A0B20", borderRadius: 8, borderWidth: 1, marginTop: 16, paddingHorizontal: 12, paddingVertical: 8 },
   dangerButtonText: { color: "#8A0B20", fontSize: 14, fontWeight: "600" },
 });

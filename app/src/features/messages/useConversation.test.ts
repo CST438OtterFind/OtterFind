@@ -5,7 +5,7 @@ import { type ConversationApi, useConversation } from "./useConversation";
 
 const conversation: Conversation = {
   id: 7,
-  item: { id: 12, itemName: "Grey tabby cat", listingType: "LOST", buildingName: "Library" },
+  item: { id: 12, title: "Grey tabby cat", listingType: "LOST", building: { id: 25, name: "Library" } },
   otherParticipant: { id: 4, displayName: "Maya R." },
   lastMessage: null,
   createdAt: "2026-11-12T20:04:00Z",

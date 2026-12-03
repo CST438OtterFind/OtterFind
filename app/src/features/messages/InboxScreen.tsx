@@ -2,32 +2,41 @@ import { useCallback } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
 import { colors } from "./colors";
 import { inboxTime, initials, itemSummary, previewText } from "./format";
 import { MessagesHeader } from "./MessagesHeader";
+import { SignInPrompt } from "./SignInPrompt";
 import type { Conversation } from "./types";
 import { useConversations } from "./useConversations";
 
-/**
- * The inbox (PRD-6): your conversations, most recent first. It runs on the sample store in
- * `sampleMessages.ts` until the messaging API and sign-in exist.
- */
+/** The inbox (PRD-6): the signed-in user's conversations, most recent first. */
 export function InboxScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const now = useNow();
+  const { status: session } = useSession();
   const { conversations, status, errorMessage, refreshing, load, refresh } = useConversations();
 
   // Loads again each time the inbox comes back into view, so a message you just sent shows here.
   useFocusEffect(
     useCallback(() => {
-      void load();
-    }, [load]),
+      if (session === "signedIn") void load();
+    }, [load, session]),
   );
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const nothingYet = conversations.length === 0;
+
+  if (session !== "signedIn") {
+    return (
+      <View style={styles.screen}>
+        <MessagesHeader title="Messages" onBack={goBack} />
+        {session === "signedOut" ? <SignInPrompt /> : null}
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>
@@ -85,7 +94,7 @@ function ConversationRow({ conversation, now, onPress }: ConversationRowProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${otherParticipant.displayName}, about ${item.itemName}. ${preview}. ${time}`}
+      accessibilityLabel={`${otherParticipant.displayName}, about ${item.title}. ${preview}. ${time}`}
       accessibilityHint="Opens the conversation"
       onPress={onPress}
       android_ripple={{ color: colors.pressed }}
@@ -102,7 +111,7 @@ function ConversationRow({ conversation, now, onPress }: ConversationRowProps) {
           <Text style={styles.time}>{time}</Text>
         </View>
         <Text numberOfLines={1} style={styles.item}>
-          {item.itemName} · {itemSummary(item)}
+          {item.title} · {itemSummary(item)}
         </Text>
         <Text numberOfLines={1} style={styles.preview}>
           {preview}

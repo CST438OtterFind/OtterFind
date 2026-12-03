@@ -40,7 +40,7 @@ function message(overrides: Partial<Message> = {}): Message {
 function conversation(overrides: Partial<Conversation> = {}): Conversation {
   return {
     id: 7,
-    item: { id: 12, itemName: "Grey tabby cat", listingType: "LOST", buildingName: "Library" },
+    item: { id: 12, title: "Grey tabby cat", listingType: "LOST", building: { id: 25, name: "Library" } },
     otherParticipant: { id: 4, displayName: "Maya R." },
     lastMessage: message(),
     createdAt: iso(local(2026, 10, 12, 10, 0)),
@@ -235,12 +235,12 @@ describe("listingLabel and itemSummary", () => {
     expect(listingLabel("FOUND")).toBe("Found");
   });
 
-  it("adds the building when there is one", () => {
-    expect(itemSummary({ id: 1, itemName: "Grey tabby cat", listingType: "LOST", buildingName: "Library" })).toBe(
+  it("adds the building", () => {
+    expect(itemSummary({ id: 1, title: "Grey tabby cat", listingType: "LOST", building: { id: 25, name: "Library" } })).toBe(
       "Lost · Library",
     );
-    expect(itemSummary({ id: 2, itemName: "Black water bottle", listingType: "FOUND", buildingName: null })).toBe(
-      "Found",
+    expect(itemSummary({ id: 2, title: "Black water bottle", listingType: "FOUND", building: { id: 40, name: "Student Center" } })).toBe(
+      "Found · Student Center",
     );
   });
 });

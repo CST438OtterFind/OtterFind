@@ -24,6 +24,9 @@ export function HomeScreen() {
           <Link href="/map" style={styles.headerLink}>
             Whole map
           </Link>
+          <Link href="/messages" style={styles.headerLink}>
+            Messages
+          </Link>
           <Pressable accessibilityRole="button" onPress={() => void signOut()}>
             <Text style={styles.headerLink}>Sign out</Text>
           </Pressable>

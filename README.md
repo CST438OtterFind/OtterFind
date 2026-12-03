@@ -149,7 +149,8 @@ Press `w` to open the app in your browser, or run `npm run web` instead. The map
 API, so start the API first (quick start, step 3).
 
 The Google and GitHub buttons are UI placeholders. OAuth isn't connected yet. **View campus map** opens the map,
-and **Messages** opens messaging, which runs on sample conversations until the messaging API exists.
+and once you're signed in, **Messages** in the header opens your conversations. To start one, open a listing
+someone else posted and choose **Message**. With the test account, the inbox already has one conversation.
 
 ### Android
 
