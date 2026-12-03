@@ -17,6 +17,7 @@ FROM (VALUES
     ('e2e-other@example.test', 'Chapman Science Academic Center', 'LOST',  'ELECTRONICS', 'Silver laptop',     NULL,                           3,    36.65331, -121.79445, INTERVAL '2 days'),
     ('e2e-user@example.test',  'Aquatic Center',                  'FOUND', 'CLOTHING',    'Blue swim jacket',  NULL,                           NULL, 36.65151, -121.80742, INTERVAL '5 days'),
     ('e2e-other@example.test', 'Business Information and Technology', 'LOST', 'BOOKS',    'Statistics notebook', 'Green cover.',               NULL, 36.65240, -121.79726, INTERVAL '12 days'),
+    ('e2e-other@example.test', 'Schoonover Dog Park',             'FOUND', 'PET',         'Green dog leash',   'Hanging on the gate.',         NULL, 36.66128, -121.76473, INTERVAL '20 days'),
     ('e2e-other@example.test', 'Student Center',                  'LOST',  'OTHER',       'Water bottle, no pin', 'Not sure exactly where.',   NULL, NULL,     NULL,       INTERVAL '40 days')
 ) AS v(email, building, listing_type, category, item_name, description, floor, latitude, longitude, age)
 JOIN users u ON u.email = v.email

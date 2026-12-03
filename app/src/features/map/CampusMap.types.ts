@@ -4,6 +4,7 @@ import type { Pin } from "./campus";
 /** Asks the map to move. `nonce` changes on each request, so repeating the same request still moves it. */
 export type FocusRequest =
   | { kind: "campus"; nonce: number }
+  | { kind: "east-campus"; nonce: number }
   | { kind: "point"; latitude: number; longitude: number; nonce: number; keepZoom?: boolean };
 
 /** What both versions of the map accept. */
@@ -21,4 +22,6 @@ export type CampusMapProps = {
   onPressBuilding: (building: Building) => void;
   /** Called when the user taps a saved listing's pin. */
   onPressListing: (listing: Listing) => void;
+  /** Called with the map's center each time it stops moving. */
+  onMoveEnd?: (latitude: number, longitude: number) => void;
 };

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { type GeoJSONSource, Map as MapLibreMap, setWorkerUrl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { CAMPUS_BOUNDS, WEB_CAMERA_BOUNDS, type Zone } from "./campus";
+import { CAMPUS_BOUNDS, EAST_CAMPUS_BOUNDS, WEB_CAMERA_BOUNDS, type Zone } from "./campus";
 import type { CampusMapProps } from "./CampusMap.types";
 import { FOCUS_ZOOM, LISTING_COLOR, MAP_COLORS, MAP_STYLE_URL, MASK_OPACITY, buildingsToGeoJson, listingsToGeoJson, offCampusMask, pinToGeoJson } from "./mapData";
 
@@ -19,15 +19,15 @@ const toBounds = ({ west, south, east, north }: Zone): [[number, number], [numbe
 ];
 
 /** The campus map on web, drawn by maplibre-gl. */
-export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing }: CampusMapProps) {
+export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, onPressBuilding, onPressListing, onMoveEnd }: CampusMapProps) {
   const container = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
 
   // The map is created once, so its click handler reads the newest props from here.
-  const latest = useRef({ buildings, listings, onPressMap, onPressBuilding, onPressListing });
-  latest.current = { buildings, listings, onPressMap, onPressBuilding, onPressListing };
+  const latest = useRef({ buildings, listings, onPressMap, onPressBuilding, onPressListing, onMoveEnd });
+  latest.current = { buildings, listings, onPressMap, onPressBuilding, onPressListing, onMoveEnd };
 
   useEffect(() => {
     let map: MapLibreMap;
@@ -118,6 +118,11 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
       else latest.current.onPressMap(lngLat.lat, lngLat.lng);
     });
 
+    map.on("moveend", () => {
+      const { lat, lng } = map.getCenter();
+      latest.current.onMoveEnd?.(lat, lng);
+    });
+
     for (const layer of ["buildings", "listings"]) {
       map.on("mouseenter", layer, () => {
         map.getCanvas().style.cursor = "pointer";
@@ -150,6 +155,7 @@ export function CampusMap({ buildings, pin, focus, listings, now, onPressMap, on
     const map = mapRef.current;
     if (!map || !focus) return;
     if (focus.kind === "campus") map.fitBounds(toBounds(CAMPUS_BOUNDS), { padding: FIT_PADDING });
+    else if (focus.kind === "east-campus") map.fitBounds(toBounds(EAST_CAMPUS_BOUNDS), { padding: FIT_PADDING });
     else map.easeTo({ center: [focus.longitude, focus.latitude], ...(focus.keepZoom ? {} : { zoom: FOCUS_ZOOM }) });
   }, [focus]);
 

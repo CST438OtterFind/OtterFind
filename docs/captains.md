@@ -1,4 +1,4 @@
-gi # Merge Captains: `<team name>`
+# Merge Captains: `<team name>`
 
 [Back to the Project 03 guide](README.md#the-merge-captain-and-deputy)
 
@@ -10,8 +10,8 @@ gi # Merge Captains: `<team name>`
 |---|---------------------------|------------------------------|---|
 | 1 | `Daniel Martinez (@dmtz3471)` | `Tony Tan (@NotACatgirl)` | `v0.1.0` |
 | 2 | `<Tony Tan> (@NotaCatgirl)`        | `<Rian Hassett> (@rianhassett)`           | `v0.2.0` |
-| 3 | `<Rian Hassett> (@rianhassett)`        | `<Brandon Calvario> (@bcalvario-csumb)`           | `v0.3.0` |
-| 4 | `<Brandon Calvario> (@bcalvario-csumb)`        | `<Daniel Martinez> (@dmtz3471)`           | `v1.0.0` |
+| 3 | `<Rian Hassett> (@rianhassett)`        | `<Brandon Calvario> (@bcalvario-csumb, @kalvarioz)`           | `v0.3.0` |
+| 4 | `<Brandon Calvario> (@bcalvario-csumb, @kalvarioz)`        | `<Daniel Martinez> (@dmtz3471)`           | `v1.0.0` |
 
 ## Swaps
 

@@ -115,4 +115,5 @@ behind.
   about (the poster's listings), so cascading deletes cover it with no extra code.
 - **`BUILDING` holds outdoor places too:** PRD-4 requires a building, so an item lost outdoors uses the
   nearest one, with the floor left blank. Rows like "Main Quad" can be added later if that isn't
-  precise enough.
+  precise enough. `V6` does this for East Campus, which is mostly homes: its rows are streets, parks,
+  shared services and bus stops.

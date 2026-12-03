@@ -247,6 +247,37 @@ test("a saved pin survives a reload, shows on the home page, and can be deleted"
   await expect(listingRow(page, title)).toHaveCount(0);
 });
 
+test("a seeded East Campus listing opens on the map with the East Campus places", async ({ page }) => {
+  await page.goto("/");
+  await listingRow(page, "Green dog leash").click();
+  await page.getByRole("button", { name: "Show on map" }).click();
+
+  await expect(page.getByTestId("focused-listing")).toContainText("Schoonover Dog Park");
+  await page.getByRole("radio", { name: "Streets & parks" }).click();
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Library", exact: true })).toHaveCount(0);
+});
+
+test("an item can be posted in East Campus, found on the home page, and deleted", async ({ page }) => {
+  const title = uniqueTitle("Red bike helmet");
+  await page.goto("/map");
+  await page.getByRole("button", { name: "East Campus", exact: true }).click();
+  await page.getByRole("radio", { name: "Streets & parks" }).click();
+  await page.getByRole("button", { name: "Abrams Drive Park", exact: true }).click();
+  await page.getByLabel("What was lost or found").fill(title);
+  await page.getByRole("button", { name: "Save pin" }).click();
+  await expect(page.getByText(`Saved “${title}”.`)).toBeVisible();
+
+  await page.goto("/");
+  await expect(listingRow(page, title)).toContainText("Abrams Drive Park");
+  await listingRow(page, title).click();
+  await deleteOpenListing(page);
+
+  await page.goto("/");
+  await expect(listingRow(page, "Green dog leash")).toBeVisible();
+  await expect(listingRow(page, title)).toHaveCount(0);
+});
+
 test("the API's message appears beside the field, and nothing is saved", async ({ page }) => {
   await page.goto("/map");
   await page.getByRole("radio", { name: "Buildings" }).click();
