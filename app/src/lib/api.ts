@@ -2,9 +2,12 @@ import { Platform } from "react-native";
 import { tokenStore } from "./tokenStore";
 
 /** The exact values used by Expo in one authorization-code sign-in attempt. */
-export type GitHubCodeExchange = { code: string; codeVerifier: string; redirectUri: string };
+export type OAuthCodeExchange = { code: string; codeVerifier: string; redirectUri: string };
 
-/** The app session returned by the backend; it contains no GitHub access token. */
+/** Existing GitHub callers share the same exchange shape as Google. */
+export type GitHubCodeExchange = OAuthCodeExchange;
+
+/** The app session returned by the backend; it contains no provider access token. */
 export type AuthSessionResponse = {
   token: string;
   user: { id: number; email: string | null; displayName: string; role: "USER" | "ADMIN" };
@@ -177,8 +180,17 @@ export function getBuildings(options?: RequestOptions): Promise<Building[]> {
 }
 
 /** Completes sign-in on the API. No existing app token is needed or sent. */
-export async function exchangeGitHubCode(body: GitHubCodeExchange): Promise<AuthSessionResponse> {
-  const response = await send<AuthSessionResponse>("/auth/github", { method: "POST", body });
+export function exchangeGitHubCode(body: GitHubCodeExchange): Promise<AuthSessionResponse> {
+  return exchangeOAuthCode("/auth/github", body);
+}
+
+/** Exchanges Google's code on the API without sending an existing app token. */
+export function exchangeGoogleCode(body: OAuthCodeExchange): Promise<AuthSessionResponse> {
+  return exchangeOAuthCode("/auth/google", body);
+}
+
+async function exchangeOAuthCode(path: string, body: OAuthCodeExchange): Promise<AuthSessionResponse> {
+  const response = await send<AuthSessionResponse>(path, { method: "POST", body });
   if (!response || typeof response.token !== "string" || !response.token.trim()) {
     throw new ApiError("The server returned an invalid sign-in response. Please try again.", null);
   }
