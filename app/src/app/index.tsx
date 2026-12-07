@@ -4,7 +4,7 @@ import { Link } from "expo-router";
 import { HomeScreen } from "@/features/listings/HomeScreen";
 import { ApiError, getTestAccountToken } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { useGitHubLogin } from "@/features/auth/useGitHubLogin";
+import { useGitHubLoginSession } from "@/features/auth/GitHubLoginProvider";
 import { useGoogleLogin } from "@/features/auth/useGoogleLogin";
 import App from "../../../App";
 
@@ -20,7 +20,7 @@ export default function Index() {
 
 function SignedOutHome() {
   const { signIn } = useSession();
-  const github = useGitHubLogin();
+  const github = useGitHubLoginSession();
   const google = useGoogleLogin();
   const [error, setError] = useState<string | null>(null);
 

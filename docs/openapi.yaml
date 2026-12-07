@@ -16,8 +16,10 @@ paths:
       operationId: signInWithGitHub
       summary: Exchange a GitHub authorization code for an OtterFind session
       description: >
-        Follows Appendix I. The web app sends the code, PKCE verifier and exact registered
-        redirect URI. The API verifies the provider identity, reuses the account by provider ID
+        Follows Appendix I. The web or Android app sends the code, PKCE verifier and exact registered
+        redirect URI. The allowlisted otterfind://auth callback selects the server's Android
+        GitHub client credentials; web callbacks select the web credentials. The API verifies
+        the provider identity, reuses the account by provider ID
         or creates a USER account using its verified primary email. An email already associated
         with another identity produces 409 and never links accounts. The GitHub token is not returned.
       tags: [Auth]

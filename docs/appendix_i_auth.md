@@ -418,6 +418,16 @@ npx expo install @react-native-google-signin/google-signin   # Original module, 
 
 ### 4.2 GitHub: one code path for web and native
 
+**OtterFind implementation:** GitHub sign-in has been manually verified on web and in the Android
+emulator development build. This repo uses separate web and Android GitHub OAuth Apps. Android uses
+`otterfind://auth`, `EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID` in Expo, and `GITHUB_ANDROID_CLIENT_ID` /
+`GITHUB_ANDROID_CLIENT_SECRET` on the API. Web keeps its existing GitHub credentials. The API requires
+an exact `GITHUB_REDIRECT_URIS` allowlist match and selects Android credentials for `otterfind://auth`.
+Both platforms use `POST /auth/github`, the same GitHub account identity, and OtterFind JWT sessions;
+no new endpoint or table is needed. A root `GitHubLoginProvider` keeps the pending request alive across
+callback navigation. See the [sequence](auth-sequence.md) and [runbook](runbook.md#github-oauth-on-android).
+The example below shows the shared protocol; the repo's hook additionally selects the platform's client ID.
+
 `expo-auth-session` defaults to PKCE with `S256` (`usePKCE: true`) ([reference](https://docs.expo.dev/versions/latest/sdk/auth-session/)). `WebBrowser.maybeCompleteAuthSession()` must run on the page the popup lands on so the popup closes on web; it is a no-op on native ([expo-web-browser](https://docs.expo.dev/versions/latest/sdk/webbrowser/)).
 
 ```tsx
@@ -492,11 +502,11 @@ Select the implementation with a `Platform.OS === 'web'` check in one `signInWit
 
 ### 4.4 Redirect URIs to register, per platform
 
-| | Google Cloud console | GitHub OAuth App (one app, multiple callback URLs) |
+| | Google Cloud console | GitHub OAuth App (OtterFind uses separate web and Android apps) |
 |---|---|---|
 | Web dev | Web client: JS origin `http://localhost:8081`, redirect URI `http://localhost:8081/auth` | Callback `http://localhost:8081/auth` |
 | Web prod | Web client: add `https://<site>.onrender.com` and `https://<site>.onrender.com/auth` | Callback `https://<site>.onrender.com/auth` |
-| Android dev build | **Android client**: package name + SHA-1 of *each* developer's debug keystore (and of the EAS keystore if you cloud-build). No redirect URI. | Callback `yourapp://auth` (unverified that GitHub accepts custom schemes; see fallback) |
+| Android dev build | **Android client**: package name + SHA-1 of *each* developer's debug keystore (and of the EAS keystore if you cloud-build). No redirect URI. | Callback `otterfind://auth` on the Android OAuth App (verified in the emulator development build) |
 | iOS dev build | **iOS client**: bundle ID; plugin `iosUrlScheme` = reversed iOS client ID | Callback `yourapp://auth` |
 | Expo Go | Not supported | Not supported |
 

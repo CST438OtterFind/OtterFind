@@ -26,11 +26,14 @@ const prompt = jest.fn();
 const signIn = jest.fn();
 const exchange = jest.mocked(exchangeGitHubCode);
 const originalClientId = process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID;
+const originalAndroidClientId = process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID;
 
 beforeEach(() => {
   jest.clearAllMocks();
   jest.replaceProperty(Platform, "OS", "web");
   process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID = "test-client";
+  process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID = "android-client";
+  jest.mocked(makeRedirectUri).mockReturnValue("http://localhost:8081/auth");
   jest.mocked(Crypto.randomUUID).mockReset().mockReturnValue(NEXT_STATE).mockReturnValueOnce(STATE);
   jest.mocked(useSession).mockReturnValue({ status: "signedOut", signIn, signOut: jest.fn() });
   jest.mocked(useAuthRequest).mockImplementation((config) => [
@@ -47,6 +50,8 @@ afterEach(() => {
   jest.restoreAllMocks();
   if (originalClientId === undefined) delete process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID;
   else process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID = originalClientId;
+  if (originalAndroidClientId === undefined) delete process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID;
+  else process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID = originalAndroidClientId;
 });
 
 it("requests a code with S256 PKCE and exchanges the original verifier and callback before saving the app token", async () => {
@@ -129,4 +134,67 @@ it("prevents a second click from opening another popup while sign-in is pending"
   await act(() => result.current.signInWithGitHub());
   expect(prompt).toHaveBeenCalledTimes(1);
   await act(async () => { finish({ type: "cancel" }); await pending; });
+});
+
+function android() {
+  jest.replaceProperty(Platform, "OS", "android");
+  jest.mocked(makeRedirectUri).mockReturnValue("otterfind://auth");
+}
+
+it("Android selects its own client ID and exchanges the code with its native callback and original PKCE verifier", async () => {
+  android();
+  const { result } = await renderHook(() => useGitHubLogin());
+  expect(result.current.ready).toBe(true);
+  expect(useAuthRequest).toHaveBeenCalledWith(expect.objectContaining({
+    clientId: "android-client", redirectUri: "otterfind://auth", usePKCE: true, codeChallengeMethod: "S256",
+  }), expect.anything());
+  expect(makeRedirectUri).toHaveBeenCalledWith({ scheme: "otterfind", path: "auth", native: "otterfind://auth" });
+  await act(() => result.current.signInWithGitHub());
+  expect(exchange).toHaveBeenCalledWith({ code: "test-code", codeVerifier: VERIFIER, redirectUri: "otterfind://auth" });
+  expect(signIn).toHaveBeenCalledWith("app-token");
+});
+
+it("Android never falls back to web credentials when its own client ID is missing", async () => {
+  android();
+  delete process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID;
+  const { result } = await renderHook(() => useGitHubLogin());
+  expect(result.current.ready).toBe(false);
+  expect(result.current.error).toContain("unavailable");
+  await act(() => result.current.signInWithGitHub());
+  expect(prompt).not.toHaveBeenCalled();
+});
+
+it.each(["cancel", "dismiss"])("Android handles %s without creating a session", async (type) => {
+  android();
+  prompt.mockResolvedValue({ type });
+  const { result } = await renderHook(() => useGitHubLogin());
+  await act(() => result.current.signInWithGitHub());
+  expect(result.current.error).toContain("cancelled");
+  expect(signIn).not.toHaveBeenCalled();
+  expect(exchange).not.toHaveBeenCalled();
+});
+
+it("Android rejects a callback with a mismatched state", async () => {
+  android();
+  prompt.mockResolvedValue({ type: "success", params: { code: "code", state: "wrong" } });
+  const { result } = await renderHook(() => useGitHubLogin());
+  await act(() => result.current.signInWithGitHub());
+  expect(result.current.error).toContain("could not be verified");
+  expect(exchange).not.toHaveBeenCalled();
+});
+
+it("Android presents browser failures without desktop popup instructions", async () => {
+  android();
+  prompt.mockRejectedValue(new Error("internal"));
+  const { result } = await renderHook(() => useGitHubLogin());
+  await act(() => result.current.signInWithGitHub());
+  expect(result.current.error).toBe("Couldn't finish GitHub sign-in. Please try again.");
+});
+
+it("does not enable the Android implementation on iOS", async () => {
+  jest.replaceProperty(Platform, "OS", "ios");
+  const { result } = await renderHook(() => useGitHubLogin());
+  expect(result.current.ready).toBe(false);
+  await act(() => result.current.signInWithGitHub());
+  expect(prompt).not.toHaveBeenCalled();
 });

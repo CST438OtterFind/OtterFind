@@ -71,6 +71,47 @@ class GitHubIdentityClientTest {
     }
 
     @Test
+    fun `Android sends its own credentials and exact native callback with PKCE`() {
+        val android = GitHubIdentityClient(
+            credentials.copy(androidClientId = "android-id", androidClientSecret = "android-secret"), builder.build(),
+        )
+        val form = LinkedMultiValueMap<String, String>().apply {
+            add("client_id", "android-id")
+            add("client_secret", "android-secret")
+            add("code", "test-code")
+            add("code_verifier", "test-verifier")
+            add("redirect_uri", "otterfind://auth")
+        }
+        server.expect(requestTo("https://github.com/login/oauth/access_token"))
+            .andExpect(content().formData(form))
+            .andRespond(withSuccess("""{"access_token":"test-provider-token"}""", MediaType.APPLICATION_JSON))
+        userResponse()
+        emailsResponse("""[{"email":"primary@example.test","verified":true,"primary":true}]""")
+        assertEquals("12345", android.exchange("test-code", "test-verifier", "otterfind://auth").providerUserId)
+        server.verify()
+    }
+
+    @Test
+    fun `missing Android credentials never falls back to web credentials`() {
+        val error = assertFailsWith<ResponseStatusException> { client.exchange("code", "verifier", "otterfind://auth") }
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, error.statusCode)
+        server.verify()
+    }
+
+    @Test
+    fun `callback variants and callbacks excluded by configuration never contact GitHub`() {
+        listOf("otterfind://auth/", "otterfind://auth?client=web", "https://other.example/auth").forEach { callback ->
+            val error = assertFailsWith<ResponseStatusException> { client.exchange("code", "verifier", callback) }
+            assertEquals(HttpStatus.BAD_REQUEST, error.statusCode)
+        }
+        val webOnly = GitHubIdentityClient(credentials.copy(redirectUris = listOf("http://localhost:8081/auth")), builder.build())
+        assertEquals(HttpStatus.BAD_REQUEST, assertFailsWith<ResponseStatusException> {
+            webOnly.exchange("code", "verifier", "otterfind://auth")
+        }.statusCode)
+        server.verify()
+    }
+
+    @Test
     fun `login name is the fallback display name`() {
         tokenResponse()
         userResponse("""{"id":12345,"login":"octocat","name":null}""")
