@@ -1,5 +1,6 @@
 package edu.csumb.otterfind.api.controller
 
+import edu.csumb.otterfind.api.service.GoogleIdentityVerifier
 import edu.csumb.otterfind.api.service.GoogleIdentityClient
 import edu.csumb.otterfind.api.service.ProviderIdentity
 import io.restassured.RestAssured.given
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.`when`
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -52,6 +54,9 @@ class GoogleAuthApiTest {
     @MockitoBean
     private lateinit var google: GoogleIdentityClient
 
+    @MockitoBean
+    private lateinit var googleVerifier: GoogleIdentityVerifier
+
     @Autowired
     private lateinit var jdbc: JdbcTemplate
 
@@ -65,6 +70,7 @@ class GoogleAuthApiTest {
     fun reset() {
         jdbc.update("DELETE FROM users")
         `when`(google.exchange(anyString(), anyString(), anyString())).thenReturn(identity)
+        `when`(googleVerifier.verify(anyString())).thenReturn(identity)
     }
 
     private fun body(): Map<String, Any> = mapOf(
@@ -139,6 +145,63 @@ class GoogleAuthApiTest {
         assertEquals(400, response.statusCode())
         assertTrue(response.contentType().startsWith("application/problem+json"))
         assertEquals(0, count())
+    }
+
+    @Test
+    fun `native ID token creates an account and app JWT without a web exchange`() {
+        val response = signIn(mapOf("idToken" to "native-id-token"))
+        assertEquals(200, response.statusCode(), response.asString())
+        verify(googleVerifier).verify("native-id-token")
+        verifyNoInteractions(google)
+        val token = response.jsonPath().getString("token")
+        assertEquals(listOf("USER"), decoder.decode(token).getClaimAsStringList("roles"))
+        assertTrue(response.header("Cache-Control").contains("no-store"))
+        assertFalse(response.asString().contains("native-id-token"))
+        assertEquals(200, given().port(port).header("Authorization", "Bearer $token").get("/api/items").statusCode())
+        assertEquals(1, count())
+    }
+
+    @Test
+    fun `native and web Google logins reuse one account`() {
+        val id = signIn().jsonPath().getLong("user.id")
+        val native = signIn(mapOf("idToken" to "native-id-token"))
+        assertEquals(200, native.statusCode())
+        assertEquals(id, native.jsonPath().getLong("user.id"))
+        assertEquals(1, count())
+    }
+
+    @Test
+    fun `native token cannot bypass the GitHub email rule`() {
+        jdbc.update(
+            "INSERT INTO users (email, display_name, oauth_provider, oauth_provider_user_id) VALUES (?, 'Existing', 'GITHUB', 'github-id')",
+            identity.email,
+        )
+        val response = signIn(mapOf("idToken" to "native-id-token"))
+        assertEquals(409, response.statusCode())
+        assertTrue(response.jsonPath().getString("detail").contains("GitHub"))
+        assertEquals(1, count())
+    }
+
+    @Test
+    fun `missing blank oversized partial and mixed Google flows fail before any provider call`() {
+        listOf(
+            emptyMap(), mapOf("idToken" to " "), mapOf("idToken" to "x".repeat(16385)),
+            mapOf("code" to "code"), body() + ("idToken" to "token"),
+            mapOf("idToken" to "token", "code" to "code"), mapOf("idToken" to "token", "redirectUri" to "otterfind://auth"),
+        ).forEach { assertEquals(400, signIn(it).statusCode()) }
+        verifyNoInteractions(google, googleVerifier)
+        assertEquals(0, count())
+    }
+
+    @Test
+    fun `invalid native ID tokens create no session or account`() {
+        `when`(googleVerifier.verify(anyString()))
+            .thenThrow(ResponseStatusException(HttpStatus.BAD_REQUEST, "Google ID token could not be verified. Please try again."))
+        val response = signIn(mapOf("idToken" to "invalid-token"))
+        assertEquals(400, response.statusCode())
+        assertFalse(response.asString().contains("invalid-token"))
+        assertEquals(0, count())
+        verifyNoInteractions(google)
     }
 
     @Test

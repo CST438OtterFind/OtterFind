@@ -1,7 +1,7 @@
 # OAuth sign-in flow
 
-Implemented: GitHub on web and Android, and Google on web. Google Android sign-in remains to be
-implemented. Setup and troubleshooting are in the [runbook](runbook.md#github-oauth-on-android);
+Implemented: GitHub and Google on web and Android. The native Google implementation has automated
+coverage; real-account Android verification is still required. Setup and troubleshooting are in the [runbook](runbook.md#github-oauth-on-android);
 provider guidance is in [Appendix I](appendix_i_auth.md).
 
 ## GitHub on web and Android
@@ -55,6 +55,18 @@ The web popup, PKCE/state checks and session flow are the same, using Google dis
 `POST /auth/google`. The API exchanges the code and verifies the Google ID token's signature, issuer,
 audience, expiry, subject and verified email before looking up or creating the account. The scopes
 are limited to `openid email profile`.
+
+## Google on Android
+
+The button loads `googleNative.ts` only on Android. It configures Google sign-in with the existing
+Web client ID, checks Play Services and obtains the ID token from a successful native sign-in.
+Cancellation stops the flow. The client sends `{ idToken }` to `POST /auth/google`, without a browser
+callback, PKCE verifier, Google access token, or existing app JWT. The API requires exactly one flow
+(ID token or the complete web code exchange), and passes the native token to `GoogleIdentityVerifier`.
+Signature, issuer, Web audience, expiry, subject and verified-email checks precede account lookup.
+The returned OtterFind JWT is saved through the existing session provider and SecureStore adapter,
+then the app displays the feed. The Android package and signing SHA-1 are registered in the same
+Google Cloud project as the Web client.
 
 ## Accounts and sessions
 

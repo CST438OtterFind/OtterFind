@@ -67,7 +67,22 @@ Use a different email to test successful Google account creation.
 
 For deployment, register the HTTPS web `/auth` callback in Google Cloud, add it to the API's
 `GOOGLE_REDIRECT_URIS`, and configure `APP_CORS_ORIGINS`. Provide `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-and `EXPO_PUBLIC_API_URL` at web build time. Google native sign-in remains a separate milestone.
+and `EXPO_PUBLIC_API_URL` at web build time.
+
+## Google sign-in on Android
+
+Register a Google **Android** OAuth client in the same Google Cloud project as the Web client,
+using package `edu.csumb.otterfind` and the SHA-1 of the certificate signing the installed build.
+The native library uses the existing `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` as its backend audience;
+it must match `GOOGLE_WEB_CLIENT_ID` on the API. The Android client ID and a client secret are not
+passed to the native library.
+
+The Google button opens native sign-in after checking Play Services. It sends only the Google ID
+token to `POST /auth/google`; the API verifies it, reuses the account rules, and issues the app JWT
+stored in SecureStore. Cancellation creates no session; a GitHub email conflict still returns 409.
+Rebuild the API and Android development build before manual testing. Use a Google Play-enabled
+emulator with a Google account or a suitable physical device. Automated checks cover the native
+flow; real-account Android verification is still required after this implementation.
 
 The Expo app lives at the repository root. The Spring Boot API remains in `api/`. The map, the listings and
 the app's routes are in `app/`, which shares one install with the root through npm workspaces.
@@ -178,7 +193,7 @@ Press `w` to open the app in your browser, or run `npm run web` instead. The map
 API, so start the API first (quick start, step 3).
 
 Google and GitHub sign-in are connected on web; GitHub also works in the Android development build.
-Google Android sign-in remains to be implemented. **View campus map** opens the map,
+Google Android sign-in uses the native Google library. **View campus map** opens the map,
 and once you're signed in, **Messages** in the header opens your conversations. To start one, open a listing
 someone else posted and choose **Message**. With the test account, the inbox already has one conversation.
 

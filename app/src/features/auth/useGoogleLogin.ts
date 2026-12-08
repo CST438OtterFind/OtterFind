@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { CodeChallengeMethod, fetchDiscoveryAsync, makeRedirectUri, ResponseType, useAuthRequest, type DiscoveryDocument } from "expo-auth-session";
 import * as Crypto from "expo-crypto";
-import { ApiError, exchangeGoogleCode } from "@/lib/api";
+import { ApiError, exchangeGoogleCode, exchangeGoogleIdToken } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
-/** Google web code flow from Appendix I §4.3. Discovery is loaded with error handling rather than failing the page. */
+/** Appendix I §4.3: web uses code + PKCE; Android uses a native Google ID token. */
 export function useGoogleLogin() {
   const { signIn } = useSession();
   const [state, setState] = useState(() => Crypto.randomUUID());
@@ -38,14 +38,29 @@ export function useGoogleLogin() {
     },
     discovery,
   );
-  const ready = Platform.OS === "web" && !!clientId && !!discovery && !!request?.codeVerifier && request.state === state;
+  const supported = Platform.OS === "web" || Platform.OS === "android";
+  const ready = !!clientId && (Platform.OS === "android" ||
+    (Platform.OS === "web" && !!discovery && !!request?.codeVerifier && request.state === state));
 
   const signInWithGoogle = async () => {
-    if (!ready || !request || inFlight.current) return;
+    if (!ready || inFlight.current) return;
     inFlight.current = true;
     setBusy(true);
     setError(null);
     try {
+      if (Platform.OS === "android") {
+        // Do not initialize the native library in web builds or route through browser callbacks.
+        const { signInWithGoogleNative } = require("./googleNative") as typeof import("./googleNative");
+        const idToken = await signInWithGoogleNative();
+        if (!idToken) {
+          setError("Google sign-in was cancelled. You can try again.");
+          return;
+        }
+        const session = await exchangeGoogleIdToken(idToken);
+        await signIn(session.token);
+        return;
+      }
+      if (!request) return;
       // Open the popup directly from the click, after asynchronous request preparation has completed.
       const response = await promptAsync();
       if (response.type === "cancel" || response.type === "dismiss") {
@@ -57,14 +72,16 @@ export function useGoogleLogin() {
         setError("Google sign-in could not be verified. Please try again.");
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Couldn't finish Google sign-in. Allow popups and try again.");
+      setError(caught instanceof ApiError ? caught.message : Platform.OS === "web"
+        ? "Couldn't finish Google sign-in. Allow popups and try again."
+        : "Couldn't finish Google sign-in. Please try again.");
     } finally {
-      setState(Crypto.randomUUID());
+      if (Platform.OS === "web") setState(Crypto.randomUUID());
       inFlight.current = false;
       setBusy(false);
     }
   };
 
-  const unavailable = Platform.OS === "web" && !clientId ? "Google sign-in is currently unavailable." : null;
+  const unavailable = supported && !clientId ? "Google sign-in is currently unavailable." : null;
   return { ready, busy, error: error ?? discoveryError ?? unavailable, signInWithGoogle };
 }
