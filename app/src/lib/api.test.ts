@@ -5,6 +5,7 @@ import {
   deleteListing,
   exchangeGitHubCode,
   exchangeGoogleCode,
+  exchangeGoogleIdToken,
   getBuildings,
   getConversation,
   getListing,
@@ -322,4 +323,12 @@ describe("messaging requests", () => {
 
     await expect(sendMessage(7, " ")).rejects.toMatchObject({ status: 400, fieldErrors: errors });
   });
+});
+
+it("native Google verification sends only the ID token and no previous app JWT", async () => {
+  const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(respondWith(200, { token: "app-jwt" }) as Response);
+  expect((await exchangeGoogleIdToken("google-id-token")).token).toBe("app-jwt");
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/google"), expect.objectContaining({
+    method: "POST", body: JSON.stringify({ idToken: "google-id-token" }), headers: { "Content-Type": "application/json" },
+  }));
 });

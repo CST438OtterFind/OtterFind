@@ -16,8 +16,10 @@ paths:
       operationId: signInWithGitHub
       summary: Exchange a GitHub authorization code for an OtterFind session
       description: >
-        Follows Appendix I. The web app sends the code, PKCE verifier and exact registered
-        redirect URI. The API verifies the provider identity, reuses the account by provider ID
+        Follows Appendix I. The web or Android app sends the code, PKCE verifier and exact registered
+        redirect URI. The allowlisted otterfind://auth callback selects the server's Android
+        GitHub client credentials; web callbacks select the web credentials. The API verifies
+        the provider identity, reuses the account by provider ID
         or creates a USER account using its verified primary email. An email already associated
         with another identity produces 409 and never links accounts. The GitHub token is not returned.
       tags: [Auth]
@@ -67,10 +69,10 @@ paths:
   /auth/google:
     post:
       operationId: signInWithGoogle
-      summary: Exchange a Google authorization code for an OtterFind session
+      summary: Verify Google sign-in and return an OtterFind session
       description: >
-        Follows Appendix I. The web app sends the code, PKCE verifier and exact registered
-        redirect URI. The API verifies the Google ID-token signature, issuer, audience and expiration, reuses the account by provider ID
+        Follows Appendix I. Web sends the code, PKCE verifier and exact registered redirect URI.
+        Android sends only an idToken from the native Google sign-in library. Exactly one flow is required. The API verifies the Google ID-token signature, issuer, audience and expiration, reuses the account by provider ID
         or creates a USER account using its verified email. An email already associated
         with another identity produces 409 and never links accounts. The Google token is not returned.
       tags: [Auth]
@@ -80,7 +82,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CodeExchangeRequest"
+              $ref: "#/components/schemas/GoogleAuthRequest"
       responses:
         "200":
           description: Signed in; app JWT expires after APP_JWT_TTL (default one hour)
@@ -478,6 +480,24 @@ components:
           type: string
           maxLength: 2048
           example: http://localhost:8081/auth
+    GoogleAuthRequest:
+      oneOf:
+        - allOf:
+            - $ref: "#/components/schemas/CodeExchangeRequest"
+            - not:
+                required: [idToken]
+        - $ref: "#/components/schemas/GoogleIdTokenRequest"
+    GoogleIdTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          pattern: '\S'
+          description: Native Google ID token; verified against the configured Web client ID
     AuthResponse:
       type: object
       required: [token, user]

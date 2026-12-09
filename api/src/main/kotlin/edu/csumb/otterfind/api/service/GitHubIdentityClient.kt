@@ -36,9 +36,6 @@ class GitHubIdentityClient internal constructor(
 
     /** The redirect URI must be identical to the URI used in the app's authorization request. */
     fun exchange(code: String, codeVerifier: String, redirectUri: String): ProviderIdentity {
-        if (credentials.clientId.isBlank() || credentials.clientSecret.isBlank()) {
-            throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "GitHub sign-in is not configured.")
-        }
         if (code.isBlank() || codeVerifier.isBlank() || redirectUri.isBlank()) {
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Code, PKCE verifier and redirect URI are required.")
         }
@@ -55,10 +52,25 @@ class GitHubIdentityClient internal constructor(
         )
     }
 
+    private fun clientCredentials(redirectUri: String): Pair<String, String> {
+        if (redirectUri !in credentials.redirectUris) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "This sign-in callback URL is not allowed.")
+        }
+        // Choose server-owned credentials by the exact allowlisted callback, never a supplied client ID.
+        val android = redirectUri == "otterfind://auth"
+        val clientId = if (android) credentials.androidClientId else credentials.clientId
+        val clientSecret = if (android) credentials.androidClientSecret else credentials.clientSecret
+        if (clientId.isBlank() || clientSecret.isBlank()) {
+            throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "GitHub sign-in is not configured for this platform.")
+        }
+        return clientId to clientSecret
+    }
+
     private fun exchangeCode(code: String, verifier: String, redirectUri: String): String {
+        val (clientId, clientSecret) = clientCredentials(redirectUri)
         val form = LinkedMultiValueMap<String, String>().apply {
-            add("client_id", credentials.clientId)
-            add("client_secret", credentials.clientSecret)
+            add("client_id", clientId)
+            add("client_secret", clientSecret)
             add("code", code)
             add("code_verifier", verifier)
             add("redirect_uri", redirectUri)

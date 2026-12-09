@@ -12,6 +12,51 @@ Postgres container, even if `.env` holds other database values.
 To add the test account and test data, use `docker compose -f compose.yaml -f compose.e2e.yml up --build`. Never
 set `SPRING_PROFILES_ACTIVE=e2e` on Render. The API refuses to start with that profile and a non-local database.
 
+## GitHub OAuth on Android
+
+Use a separate GitHub **OAuth App** with callback `otterfind://auth`. Keep the web OAuth App's
+credentials and callbacks. Configure these in the root `.env` locally:
+
+| Variable | Value |
+|---|---|
+| `EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID` | Android OAuth App client ID, read by Expo |
+| `GITHUB_ANDROID_CLIENT_ID` | The same Android client ID, read by the API |
+| `GITHUB_ANDROID_CLIENT_SECRET` | Android OAuth App secret; API only |
+| `GITHUB_REDIRECT_URIS` | Exact callbacks, comma-separated; include `otterfind://auth` and preserve web callbacks |
+
+Rebuild the API after changing its configuration. If this database has E2E seed history, use:
+
+```bash
+docker compose -f compose.yaml -f compose.e2e.yml up -d --build api
+```
+
+For a fresh unseeded database, `docker compose up -d --build api` is sufficient. Confirm
+`curl http://localhost:8080/actuator/health` returns `UP` before attempting sign-in.
+Start an Android emulator and run `npm run android`. Restart Metro after changing public environment
+variables. `npx uri-scheme open "otterfind://auth" --android` checks that the installed app handles the
+callback; it does not complete a sign-in by itself. Use a development build, not Expo Go.
+
+The emulator's default API URL is `http://10.0.2.2:8080`; `EXPO_PUBLIC_API_URL` overrides it. A physical
+phone needs a reachable address, such as the deployed HTTPS API. Verify GitHub sign-in returns to the
+feed, repeat sign-in reuses the account, a restart retains the session, and sign-out and cancellation work.
+Web and Android GitHub logins identify the same account by GitHub user ID. An email already registered
+through Google returns 409 directing the user to Google; providers are not linked.
+
+### API exits after running E2E tests
+
+If the API exits with `Detected applied migration not resolved locally: e2e seed`, the database has
+already run the E2E migration, but the current profile does not load it. Start the API using the E2E
+Compose command above so Flyway sees the same migration locations. No database reset or Flyway repair
+is needed for this recovery. Keep this profile local; do not enable it on Render or against Supabase.
+
+### Android stays on the callback screen
+
+Check API health first. The API must remain running while the app exchanges the code. The shared
+`GitHubLoginProvider` preserves the pending PKCE request across navigation; `/auth` displays progress
+or an error and returns to the feed after the app JWT is saved in SecureStore. Reload the app after
+code changes and start a fresh GitHub sign-in if the previous attempt failed or the app restarted.
+See [the auth sequence](auth-sequence.md) for the complete flow.
+
 ## Run the tests
 
 The same checks CI runs, so a clean checkout reaches a test run with no extra setup.
@@ -84,9 +129,18 @@ service's **Environment** page, because later Blueprint syncs ignore `sync: fals
 | `APP_JWT_SECRET_BASE64` | A new `openssl rand -base64 32`, not your local one |
 | `APP_JWT_ISSUER` | The service's URL, such as `https://otterfind-api.onrender.com` |
 | `APP_CORS_ORIGINS` | The web client's URL. Until that exists, browsers are refused, but the API still runs |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The web GitHub OAuth App |
+| `GITHUB_ANDROID_CLIENT_ID`, `GITHUB_ANDROID_CLIENT_SECRET` | The separate Android GitHub OAuth App |
+| `GITHUB_REDIRECT_URIS` | Registered web callbacks plus `otterfind://auth`, comma-separated |
+| `GOOGLE_REDIRECT_URIS` | Registered Google web callbacks, comma-separated |
 | `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET` | The Google OAuth client |
 | `R2_ENDPOINT`, `R2_BUCKET_NAME`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | The R2 bucket |
+
+The web build needs `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GITHUB_CLIENT_ID`, and
+`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`. Android builds need `EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID`;
+set `EXPO_PUBLIC_API_URL` to the deployed HTTPS API when testing against Render. Each public client ID
+must match its API-side client ID. Rebuild the frontend after public configuration changes and redeploy
+the API after changing its credentials or callback allowlists. Client secrets stay on the API.
 
 ### 4. Deploy hook
 

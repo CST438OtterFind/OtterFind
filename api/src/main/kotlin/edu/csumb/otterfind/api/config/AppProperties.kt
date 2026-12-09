@@ -27,7 +27,9 @@ data class AppProperties(
     data class GitHub(
         val clientId: String = "",
         val clientSecret: String = "",
-        val redirectUris: List<String> = listOf("http://localhost:8081/auth"),
+        val redirectUris: List<String> = listOf("http://localhost:8081/auth", "otterfind://auth"),
+        val androidClientId: String = "",
+        val androidClientSecret: String = "",
     )
 
     /** Google web credentials for code exchange and ID-token audience validation (Appendix I, section 4.3). */

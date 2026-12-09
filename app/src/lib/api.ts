@@ -216,15 +216,20 @@ export function getBuildings(options?: RequestOptions): Promise<Building[]> {
 
 /** Completes sign-in on the API. No existing app token is needed or sent. */
 export function exchangeGitHubCode(body: GitHubCodeExchange): Promise<AuthSessionResponse> {
-  return exchangeOAuthCode("/auth/github", body);
+  return exchangeOAuthSession("/auth/github", body);
 }
 
 /** Exchanges Google's code on the API without sending an existing app token. */
 export function exchangeGoogleCode(body: OAuthCodeExchange): Promise<AuthSessionResponse> {
-  return exchangeOAuthCode("/auth/google", body);
+  return exchangeOAuthSession("/auth/google", body);
 }
 
-async function exchangeOAuthCode(path: string, body: OAuthCodeExchange): Promise<AuthSessionResponse> {
+/** Sends Google's native ID token for verification; never sends an existing app JWT. */
+export function exchangeGoogleIdToken(idToken: string): Promise<AuthSessionResponse> {
+  return exchangeOAuthSession("/auth/google", { idToken });
+}
+
+async function exchangeOAuthSession(path: string, body: OAuthCodeExchange | { idToken: string }): Promise<AuthSessionResponse> {
   const response = await send<AuthSessionResponse>(path, { method: "POST", body });
   if (!response || typeof response.token !== "string" || !response.token.trim()) {
     throw new ApiError("The server returned an invalid sign-in response. Please try again.", null);
