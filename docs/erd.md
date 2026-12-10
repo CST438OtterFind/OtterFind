@@ -3,7 +3,8 @@
 Based on the ERD in `docs/prd.md` (PR #6), with the changes below so the tables can hold what the
 user stories require. **`BUILDING`, `USER` and `ITEM_LISTING` exist so far**
 (`V2__buildings.sql`, `V3__users.sql`, `V4__item_listings.sql`). The rest is the plan, and each table
-gets its migration when its story is built. `CONVERSATION` and `MESSAGE` come in `V7__messaging.sql`.
+gets its migration when its story is built. `CONVERSATION` and `MESSAGE` come in `V7__messaging.sql`,
+and `CONVERSATION_READ` in `V8__conversation_reads.sql`.
 
 A map pin isn't its own table. It's the `latitude` and `longitude` on an `ITEM_LISTING` or `SIGHTING`.
 A listing is in one building, so `building_id` is the whole link between the two tables.
@@ -19,6 +20,8 @@ erDiagram
     USER ||--o{ CONVERSATION : starts
     CONVERSATION ||--o{ MESSAGE : contains
     USER ||--o{ MESSAGE : sends
+    CONVERSATION ||--o{ CONVERSATION_READ : "read by"
+    USER ||--o{ CONVERSATION_READ : "has read"
 
     USER {
         long id PK
@@ -82,6 +85,12 @@ erDiagram
         string image_url "not in V7, added with photo uploads"
         datetime sent_at
     }
+
+    CONVERSATION_READ {
+        long conversation_id PK, FK
+        long user_id PK, FK "the requester or the item's poster"
+        long last_read_message_id "only moves forward"
+    }
 ```
 
 ## Changes from the PRD's ERD
@@ -94,6 +103,7 @@ erDiagram
 | Added `USER.oauth_provider` and `oauth_provider_user_id`, unique as a pair | Appendix I, section 3.5: sign-in finds the account by provider ID, never by email. Each account has one sign-in provider, so the linking stretch goal would need its own table |
 | `latitude` and `longitude` are `double` and optional on `ITEM_LISTING` | PRD-5 covers an item with no map pin. Store both or neither |
 | `CONVERSATION.requester_id` replaces `CONVERSATION_PARTICIPANT` | A conversation is always between the person asking and the item's poster, so `requester_id` and the listing's `owner_id` already name both people. That's one less table to keep in step, and `UNIQUE (item_listing_id, requester_id)` stops duplicate conversations |
+| Added `CONVERSATION_READ` for unread badges | One row per person per conversation, holding the newest message they've seen. A message ID, not a time, because two messages can share a timestamp. Unread is any message from the other person with a higher ID |
 
 ## When a row is deleted
 
@@ -102,9 +112,9 @@ behind.
 
 | Deleted | Also deleted | Blocked? |
 |---|---|---|
-| `USER` | Their listings and sightings, and every conversation they're in, with its messages | No |
+| `USER` | Their listings and sightings, and every conversation they're in, with its messages and read points | No |
 | `ITEM_LISTING` | Its sightings and conversations | No |
-| `CONVERSATION` | Its messages | No |
+| `CONVERSATION` | Its messages and read points | No |
 | `BUILDING` | Nothing | Yes, while a listing or sighting uses it |
 
 ## Decisions for the team
