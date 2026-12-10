@@ -1,15 +1,18 @@
 openapi: 3.1.0
 info:
   title: OtterFind API
-  version: 0.2.0
+  version: 0.3.0
   description: >
     Hand-written contract for the OtterFind API. Add a route here, and commit it, before the
-    controller that implements it. Errors follow docs/error-model.md.
+    controller that implements it. Errors follow docs/error-model.md. Every response carries an
+    X-Request-Id header that matches the API's log line for that request.
 security:
   - bearerAuth: []
 servers:
   - url: http://localhost:8080
     description: Local stack from `docker compose up`
+  - url: https://otterfind.onrender.com
+    description: Production
 paths:
   /auth/github:
     post:
@@ -154,17 +157,35 @@ paths:
       summary: List active listings, newest first
       description: >
         Feeds both the home page and the whole-campus map. Clients work out each listing's age from
-        `createdAt`, so the age is never stored or stale.
+        `createdAt`, so the age is never stored or stale. Paginated with `limit` and `offset`.
       tags: [Items]
+      parameters:
+        - name: limit
+          in: query
+          description: How many listings to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 200
+        - name: offset
+          in: query
+          description: How many of the newest listings to skip
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
       responses:
         "200":
-          description: Every active listing
+          description: One page of active listings
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/Listing"
+        "400":
+          $ref: "#/components/responses/InvalidFields"
         "401":
           $ref: "#/components/responses/Unauthorized"
     post:
@@ -220,9 +241,38 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "404":
           $ref: "#/components/responses/NotFound"
+    put:
+      operationId: replaceItem
+      summary: Replace the details of your own listing
+      description: >
+        Takes the same fields as posting. The owner, status and creation time don't change, and
+        `lastSeenAt` is kept if it's left out. Only the poster can do this.
+      tags: [Items]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListingRequest"
+      responses:
+        "200":
+          description: The updated listing
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Listing"
+        "400":
+          $ref: "#/components/responses/InvalidFields"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
       operationId: deleteItem
-      summary: Delete your own listing
+      summary: Delete your own listing, or any listing as an admin
+      description: The admin role is read from the database on every call, so revoking it takes effect at once.
       tags: [Items]
       responses:
         "204":
@@ -282,6 +332,58 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/users/me:
+    get:
+      operationId: getProfile
+      summary: The signed-in user's own account
+      tags: [Account]
+      responses:
+        "200":
+          description: The account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    patch:
+      operationId: updateProfile
+      summary: Change your display name
+      tags: [Account]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [displayName]
+              properties:
+                displayName:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                  description: Trimmed before it's checked
+      responses:
+        "200":
+          description: The updated account
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "400":
+          $ref: "#/components/responses/InvalidFields"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    delete:
+      operationId: deleteAccount
+      summary: Delete your account and everything you posted
+      description: Also removes your listings, your conversations and your messages. This can't be undone.
+      tags: [Account]
+      responses:
+        "204":
+          description: The account and its data were deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
   /api/conversations:
     get:
       operationId: listConversations
@@ -447,7 +549,7 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Forbidden:
-      description: Signed in, but this listing belongs to someone else
+      description: Signed in, but this listing belongs to someone else (an admin may still delete it)
       content:
         application/problem+json:
           schema:
@@ -519,6 +621,20 @@ components:
             role:
               type: string
               enum: [USER, ADMIN]
+    Profile:
+      type: object
+      required: [id, email, displayName, role]
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: [string, "null"]
+        displayName:
+          type: string
+        role:
+          type: string
+          enum: [USER, ADMIN]
     Building:
       type: object
       required: [id, name, latitude, longitude]
@@ -571,10 +687,10 @@ components:
         lastSeenAt:
           type: [string, "null"]
           format: date-time
-          description: Defaults to the time of posting. Can't be in the future.
+          description: Defaults to the time of posting. Can't be more than 5 minutes in the future.
     Listing:
       type: object
-      required: [id, title, listingType, category, status, building, lastSeenAt, createdAt, mine]
+      required: [id, title, listingType, category, status, building, lastSeenAt, createdAt, mine, postedBy]
       properties:
         id:
           type: integer
@@ -617,6 +733,9 @@ components:
         mine:
           type: boolean
           description: Whether the signed-in user posted this listing.
+        postedBy:
+          type: string
+          description: The poster's display name
     ListingType:
       type: string
       enum: [LOST, FOUND]
