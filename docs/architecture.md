@@ -6,8 +6,8 @@ C4 levels 1 and 2. Decisions behind it are in [`adr/`](adr/).
 
 ```mermaid
 flowchart TB
-    USER["CSUMB student or staff member<br/>(lost or found something)"]
-    SYSTEM["OtterFind<br/>campus lost and found"]
+    USER["CSUMB student<br/>or staff member<br/>(lost or found<br/>something)"]
+    SYSTEM["OtterFind<br/>campus lost<br/>and found"]
     GITHUB["GitHub OAuth"]
     GOOGLE["Google OAuth"]
     TILES["OpenFreeMap<br/>map tiles"]
@@ -23,14 +23,14 @@ flowchart TB
 ```mermaid
 flowchart TB
     subgraph CLIENTS["Clients: one Expo (React Native) codebase"]
-        WEB["Web client<br/>static site on Render"]
-        ANDROID["Android app<br/>development build"]
+        WEB["Web client<br/>static site on<br/>Render"]
+        ANDROID["Android app<br/>development<br/>build"]
     end
-    API["REST API<br/>Spring Boot, Kotlin<br/>Docker image on Render"]
-    DB[("PostgreSQL<br/>hosted by Supabase")]
+    API["REST API<br/>Spring Boot,<br/>Kotlin<br/>Docker image<br/>on Render"]
+    DB[("PostgreSQL<br/>hosted by<br/>Supabase")]
     GITHUB["GitHub OAuth"]
     GOOGLE["Google OAuth"]
-    TILES["OpenFreeMap tiles"]
+    TILES["OpenFreeMap<br/>tiles"]
 
     WEB -->|"HTTPS JSON, bearer token"| API
     ANDROID -->|"HTTPS JSON, bearer token"| API
