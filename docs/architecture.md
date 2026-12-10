@@ -66,7 +66,10 @@ The contract is [`openapi.yaml`](openapi.yaml); Swagger UI is at `/swagger-ui/in
 |---|---|
 | `POST /auth/github`, `POST /auth/google` | anyone |
 | `GET /api/buildings` | anyone |
-| `GET`, `POST /api/items`; `GET`, `DELETE /api/items/{itemId}` | signed in; delete is poster-only |
+| `GET` (paginated), `POST /api/items`; `GET /api/items/{itemId}` | signed in |
+| `PUT /api/items/{itemId}` | the poster |
+| `DELETE /api/items/{itemId}` | the poster or an admin |
+| `GET`, `PATCH`, `DELETE /api/users/me` | the signed-in user, for their own account |
 | `POST /api/items/{itemId}/conversations` | signed in, not the poster |
 | `GET /api/conversations`, `GET /api/conversations/{id}`, `GET`, `POST /api/conversations/{id}/messages` | the two participants |
 

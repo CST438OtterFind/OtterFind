@@ -29,7 +29,9 @@ Runs against production, from fresh accounts created live, on web and Android. N
 | 6 | Web | **Messages**: open the conversation and reply. Android sees the reply | PRD-6 |
 | 7 | Web | **East Campus**, drop a pin on a park, save a found item | PRD-3, PRD-8 |
 | 8 | Android | Open the cat: there is no **Delete** button | Ownership |
-| 9 | Web | Delete both demo listings, **Sign out** | Cleanup |
+| 9 | Web | Open **Signed in as ... · Account**, change the display name, go back: the new name shows | PRD-1 |
+| 10 | Android | **Account > Delete account > Yes**: back to the sign-in page | PRD-1, account deletion |
+| 11 | Web | Delete both demo listings, **Sign out** | Cleanup |
 
 PRD-7 (sightings) isn't built, so the walkthrough hands over to messaging after step 3.
 
