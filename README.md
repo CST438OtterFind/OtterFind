@@ -208,6 +208,8 @@ Google Android sign-in uses the native Google library. **View campus map** opens
 and once you're signed in, **Messages** in the header opens your conversations. To start one, open a listing
 someone else posted and choose **Message**. With the test account, the inbox already has one conversation.
 Replies show up on their own: an open conversation checks every 4 seconds, and the inbox every 15.
+A number beside **Messages** counts conversations with unread messages, and unread conversations are bold
+in the inbox. With the test account, the seeded conversation starts with one unread message.
 
 ### Android
 

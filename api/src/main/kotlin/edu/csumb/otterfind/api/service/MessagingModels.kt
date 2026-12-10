@@ -8,6 +8,12 @@ import java.time.Instant
 /** The body of `POST /api/conversations/{conversationId}/messages`. Nullable, so a missing text is a 400 beside its field. */
 data class SendMessageRequest(val text: String? = null)
 
+/** The body of `PUT /api/conversations/{conversationId}/read`. Nullable, so a missing ID is a 400 beside its field. */
+data class MarkReadRequest(val lastReadMessageId: Long? = null)
+
+/** The body of `GET /api/conversations/unread-count`: how many conversations have unread messages. */
+data class UnreadCountResponse(val count: Int)
+
 /** A conversation as `Conversation` in docs/openapi.yaml: seen from one person's side. */
 data class ConversationResponse(
     val id: Long,
@@ -16,6 +22,7 @@ data class ConversationResponse(
     val lastMessage: MessageResponse?,
     val createdAt: Instant,
     val lastActivityAt: Instant,
+    val unreadCount: Int,
 )
 
 /** The listing a conversation is about, with the same field names as `Listing`. */
@@ -40,8 +47,11 @@ data class StartedConversation(val conversation: ConversationResponse, val creat
 /** Whether [userId] is one of this conversation's two people. */
 fun ConversationRow.includes(userId: Long): Boolean = userId == requesterId || userId == ownerId
 
-/** Builds the response for a conversation, as seen by [viewerId], who must be one of its two people. */
-fun ConversationRow.toResponse(viewerId: Long): ConversationResponse {
+/**
+ * Builds the response for a conversation, as seen by [viewerId], who must be one of its two people, with
+ * [unreadCount] messages they haven't read.
+ */
+fun ConversationRow.toResponse(viewerId: Long, unreadCount: Int): ConversationResponse {
     val other = if (viewerId == requesterId) ParticipantResponse(ownerId, ownerName) else ParticipantResponse(requesterId, requesterName)
     return ConversationResponse(
         id = id,
@@ -50,6 +60,7 @@ fun ConversationRow.toResponse(viewerId: Long): ConversationResponse {
         lastMessage = lastMessage(viewerId),
         createdAt = createdAt,
         lastActivityAt = lastSentAt ?: createdAt,
+        unreadCount = unreadCount,
     )
 }
 

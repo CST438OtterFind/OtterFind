@@ -58,3 +58,23 @@ test("a reply shows up in the open inbox without a reload", async ({ page, reque
   // The inbox checks every 15 seconds.
   await expect(page.getByRole("button", { name: new RegExp(text) })).toBeVisible({ timeout: 25_000 });
 });
+
+test("the home page shows unread messages until the conversation is opened", async ({ page, request }) => {
+  const text = uniqueText("Are you still around");
+  await replyAsOtherOtter(request, text);
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Messages, \d+ unread$/ })).toBeVisible();
+
+  await page.getByRole("link", { name: /^Messages/ }).click();
+  const inboxRow = page.getByRole("button", { name: new RegExp(KEYS) });
+  await expect(inboxRow).toHaveAccessibleName(/\d+ unread/);
+
+  const markedRead = page.waitForResponse((response) => response.url().endsWith("/read") && response.request().method() === "PUT");
+  await inboxRow.click();
+  await expect(page.getByText(text).last()).toBeVisible();
+  expect((await markedRead).status()).toBe(204);
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
+});

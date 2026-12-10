@@ -44,11 +44,40 @@ class MessagingService(
         return StartedConversation(get(id, callerId), created = createdId != null)
     }
 
-    /** Every conversation [callerId] is in, most recent activity first. */
-    fun list(callerId: Long): List<ConversationResponse> = conversations.findRowsFor(callerId).map { it.toResponse(callerId) }
+    /** Every conversation [callerId] is in, most recent activity first, each with its unread count. */
+    fun list(callerId: Long): List<ConversationResponse> {
+        val unread = conversations.unreadCountsFor(callerId).associate { it.conversationId to it.unread.toInt() }
+        return conversations.findRowsFor(callerId).map { it.toResponse(callerId, unread[it.id] ?: 0) }
+    }
 
-    /** One conversation [callerId] is in, or a 404. */
-    fun get(conversationId: Long, callerId: Long): ConversationResponse = rowFor(conversationId, callerId).toResponse(callerId)
+    /** One conversation [callerId] is in, with its unread count, or a 404. */
+    fun get(conversationId: Long, callerId: Long): ConversationResponse {
+        val row = rowFor(conversationId, callerId)
+        return row.toResponse(callerId, conversations.unreadCountIn(conversationId, callerId).toInt())
+    }
+
+    /**
+     * Marks a conversation read for [callerId] up to a message, which must be in this conversation (otherwise
+     * a 400 naming `lastReadMessageId`). The read point never moves back. A 404 if the caller isn't in it.
+     */
+    fun markRead(conversationId: Long, callerId: Long, request: MarkReadRequest) {
+        requireAccount(callerId)
+        rowFor(conversationId, callerId)
+        val messageId = request.lastReadMessageId
+        val problem = when {
+            messageId == null -> "Say which message was read."
+            !messageStore.existsByIdAndConversationId(messageId, conversationId) -> "That message isn't in this conversation."
+            else -> null
+        }
+        if (messageId == null || problem != null) {
+            throw FieldValidationException(listOf(FieldProblem("lastReadMessageId", problem ?: "Say which message was read.")))
+        }
+        conversations.markReadUpTo(conversationId, callerId, messageId)
+    }
+
+    /** How many of [callerId]'s conversations have unread messages, for the badge on the Messages link. */
+    fun unreadCount(callerId: Long): UnreadCountResponse =
+        UnreadCountResponse(conversations.countConversationsWithUnread(callerId).toInt())
 
     /** A conversation's messages, oldest first, or a 404 if [callerId] isn't in it. */
     fun messages(conversationId: Long, callerId: Long): List<MessageResponse> {
@@ -65,6 +94,8 @@ class MessagingService(
         rowFor(conversationId, callerId)
         val text = checkedText(request.text)
         val saved = messageStore.save(Message(conversationId = conversationId, senderId = callerId, text = text, sentAt = now()))
+        // The sender has obviously seen everything up to their own message.
+        conversations.markReadUpTo(conversationId, callerId, checkNotNull(saved.id))
         return saved.toResponse(callerId)
     }
 

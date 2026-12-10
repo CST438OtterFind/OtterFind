@@ -81,4 +81,8 @@ The Playwright tests cover the web client. They don't run on Android, so check A
 - **Messages update by polling, not push.** While a conversation or the inbox is on screen, `usePolling`
   (`src/lib/usePolling.ts`) checks the API every 4 or 15 seconds, and stops while the app or tab is hidden. The
   intervals are `THREAD_POLL_MS` and `INBOX_POLL_MS`. Instant delivery would need WebSockets or server-sent events.
+- **Unread badges.** The API keeps each person's read point per conversation (`conversation_reads`, a message ID).
+  An open conversation marks itself read up to the other person's newest message on screen, the inbox shows
+  `unreadCount`, and the home page's Messages link checks `GET /api/conversations/unread-count` every 30 seconds
+  (`BADGE_POLL_MS`).
 - **Credit:** the map data is © OpenStreetMap contributors, and that credit must stay visible.

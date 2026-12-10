@@ -10,6 +10,7 @@ const conversation: Conversation = {
   lastMessage: null,
   createdAt: "2026-11-12T20:04:00Z",
   lastActivityAt: "2026-11-12T20:04:00Z",
+  unreadCount: 0,
 };
 
 /** A list function the test finishes by hand, so each state can be checked on the way through. */
@@ -201,6 +202,17 @@ describe("useConversations", () => {
       await act(async () => requests[1].resolve([{ ...conversation }]));
 
       expect(result.current.conversations).toBe(before);
+    });
+
+    it("treats a change in the unread count as a change", async () => {
+      const { result, requests } = await loadedInbox();
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[1].resolve([{ ...conversation, unreadCount: 2 }]));
+
+      expect(result.current.conversations[0].unreadCount).toBe(2);
     });
 
     it("treats a new conversation as a change", async () => {

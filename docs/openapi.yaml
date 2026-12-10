@@ -424,6 +424,32 @@ paths:
                     sentAt: "2026-11-12T20:07:00Z"
                   createdAt: "2026-11-12T20:04:00Z"
                   lastActivityAt: "2026-11-12T20:07:00Z"
+                  unreadCount: 1
+        "401":
+          description: No valid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/conversations/unread-count:
+    get:
+      operationId: getUnreadCount
+      summary: Count the caller's conversations that have unread messages
+      description: >
+        For the badge on the Messages link. A conversation counts when the other person has sent a
+        message newer than the caller's read point. The caller's own messages never count.
+      tags: [Messages]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: How many of the caller's conversations have something unread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnreadCount"
+              example:
+                count: 2
         "401":
           description: No valid token
           content:
@@ -450,6 +476,47 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Conversation"
+        "401":
+          description: No valid token
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: No conversation has this ID, or the caller isn't in it
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/conversations/{conversationId}/read:
+    put:
+      operationId: markConversationRead
+      summary: Mark a conversation read up to a message
+      description: >
+        The client sends the newest message it has shown, so a message that arrives a moment later
+        stays unread. The read point only moves forward: an older message ID changes nothing. Sending
+        a message also marks the conversation read up to that message. Returns 404, not 403, when the
+        caller isn't in the conversation.
+      tags: [Messages]
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ConversationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkReadRequest"
+      responses:
+        "204":
+          description: Marked read
+        "400":
+          description: The message ID is missing, or isn't a message in this conversation
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "401":
           description: No valid token
           content:
@@ -775,7 +842,7 @@ components:
         One person asking about one item, and the item's poster. Seen from the caller's side, so
         `otherParticipant` is always the person who isn't the caller.
       type: object
-      required: [id, item, otherParticipant, lastMessage, createdAt, lastActivityAt]
+      required: [id, item, otherParticipant, lastMessage, createdAt, lastActivityAt, unreadCount]
       properties:
         id:
           type: integer
@@ -796,6 +863,10 @@ components:
           description: When the newest message was sent, or `createdAt` if there are no messages
           type: string
           format: date-time
+        unreadCount:
+          description: Messages from the other person newer than the caller's read point. The caller's own messages never count.
+          type: integer
+          minimum: 0
     ConversationItem:
       description: The item a conversation is about, as a short summary of its listing. The fields match `Listing`.
       type: object
@@ -853,6 +924,23 @@ components:
         sentAt:
           type: string
           format: date-time
+    MarkReadRequest:
+      type: object
+      required: [lastReadMessageId]
+      properties:
+        lastReadMessageId:
+          description: The newest message the caller has seen. It must be a message in this conversation.
+          type: integer
+          format: int64
+          examples: [31]
+    UnreadCount:
+      type: object
+      required: [count]
+      properties:
+        count:
+          description: How many of the caller's conversations have unread messages
+          type: integer
+          minimum: 0
     SendMessageRequest:
       type: object
       required: [text]

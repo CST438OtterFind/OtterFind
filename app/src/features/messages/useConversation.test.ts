@@ -10,6 +10,7 @@ const conversation: Conversation = {
   lastMessage: null,
   createdAt: "2026-11-12T20:04:00Z",
   lastActivityAt: "2026-11-12T20:04:00Z",
+  unreadCount: 0,
 };
 
 const first: Message = {
@@ -29,6 +30,7 @@ function fakeApi(overrides: Partial<ConversationApi> = {}) {
     send: jest.fn(
       async (_id: number, text: string): Promise<Message> => ({ ...first, id: 2, senderId: 1, sentByMe: true, text }),
     ),
+    markRead: jest.fn(async (_id: number, _messageId: number): Promise<void> => undefined),
     ...overrides,
   };
 }
@@ -323,6 +325,62 @@ describe("useConversation", () => {
       await act(async () => finishCheck([first, reply]));
 
       expect(hook.result.current.messages).toEqual([first]);
+    });
+  });
+
+  describe("marking read", () => {
+    const reply: Message = { ...first, id: 3, text: "By the front steps, around noon." };
+
+    it("marks read up to the other person's newest message once it's on screen", async () => {
+      const api = fakeApi();
+      await loaded(api);
+
+      expect(api.markRead).toHaveBeenCalledTimes(1);
+      expect(api.markRead).toHaveBeenCalledWith(7, first.id);
+    });
+
+    it("marks read again when a newer message arrives, and not for one it already marked", async () => {
+      const api = fakeApi();
+      const { result } = await loaded(api);
+
+      await act(async () => {
+        await result.current.poll();
+      });
+      expect(api.markRead).toHaveBeenCalledTimes(1);
+
+      jest.mocked(api.list).mockResolvedValueOnce([first, reply]);
+      await act(async () => {
+        await result.current.poll();
+      });
+      expect(api.markRead).toHaveBeenCalledTimes(2);
+      expect(api.markRead).toHaveBeenLastCalledWith(7, reply.id);
+    });
+
+    it("leaves it to the API when the newest message is your own", async () => {
+      const api = fakeApi({ list: jest.fn(async () => [{ ...first, sentByMe: true, senderId: 1 }]) });
+      await loaded(api);
+
+      expect(api.markRead).not.toHaveBeenCalled();
+    });
+
+    it("does nothing while there are no messages", async () => {
+      const api = fakeApi({ list: jest.fn(async (): Promise<Message[]> => []) });
+      await loaded(api);
+
+      expect(api.markRead).not.toHaveBeenCalled();
+    });
+
+    it("tries again on the next load when marking read fails", async () => {
+      const api = fakeApi();
+      jest.mocked(api.markRead).mockRejectedValueOnce(new Error("offline"));
+      const { result } = await loaded(api);
+
+      await act(async () => {
+        await result.current.load();
+      });
+
+      expect(api.markRead).toHaveBeenCalledTimes(2);
+      expect(result.current.status).toBe("ready");
     });
   });
 });

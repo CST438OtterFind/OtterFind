@@ -90,6 +90,8 @@ export type Conversation = {
   createdAt: string;
   /** When the newest message was sent, or `createdAt` if there are none. */
   lastActivityAt: string;
+  /** Messages from the other person the signed-in user hasn't read. Their own messages never count. */
+  unreadCount: number;
 };
 
 /** What the app sends to post a listing. */
@@ -144,7 +146,7 @@ type RequestOptions = {
 };
 
 type SendOptions = RequestOptions & {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   body?: unknown;
   /** Whether to send the signed-in user's access token. */
   signedIn?: boolean;
@@ -337,6 +339,28 @@ export function listMessages(conversationId: number, options?: RequestOptions): 
  */
 export function sendMessage(conversationId: number, text: string, options?: RequestOptions): Promise<Message> {
   return send<Message>(`/api/conversations/${conversationId}/messages`, { ...options, method: "POST", body: { text }, signedIn: true });
+}
+
+/**
+ * Marks a conversation read up to a message, so it stops counting as unread. Pass the newest message
+ * actually shown, so one that arrives a moment later stays unread. The read point never moves back.
+ *
+ * @throws {@link ApiError} with `fieldErrors` if the message isn't in this conversation, or status 404 if
+ *   the conversation isn't the signed-in user's.
+ */
+export function markConversationRead(conversationId: number, lastReadMessageId: number, options?: RequestOptions): Promise<void> {
+  return send<void>(`/api/conversations/${conversationId}/read`, {
+    ...options,
+    method: "PUT",
+    body: { lastReadMessageId },
+    signedIn: true,
+  });
+}
+
+/** Counts the signed-in user's conversations that have unread messages, for the badge on Messages. */
+export async function getUnreadCount(options?: RequestOptions): Promise<number> {
+  const { count } = await send<{ count: number }>("/api/conversations/unread-count", { ...options, signedIn: true });
+  return count;
 }
 
 /**

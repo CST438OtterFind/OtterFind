@@ -1,4 +1,5 @@
 import {
+  badgeText,
   MAX_MESSAGE_LENGTH,
   checkMessage,
   dayLabel,
@@ -10,6 +11,7 @@ import {
   messageTime,
   previewText,
   sortByLastActivity,
+  unreadLabel,
 } from "./format";
 import type { Conversation, Message } from "./types";
 
@@ -45,6 +47,7 @@ function conversation(overrides: Partial<Conversation> = {}): Conversation {
     lastMessage: message(),
     createdAt: iso(local(2026, 10, 12, 10, 0)),
     lastActivityAt: iso(local(2026, 10, 12, 11, 0)),
+    unreadCount: 0,
     ...overrides,
   };
 }
@@ -242,5 +245,20 @@ describe("listingLabel and itemSummary", () => {
     expect(itemSummary({ id: 2, title: "Black water bottle", listingType: "FOUND", building: { id: 40, name: "Student Center" } })).toBe(
       "Found · Student Center",
     );
+  });
+});
+
+describe("badgeText", () => {
+  it("shows the count up to 9, then 9+", () => {
+    expect(badgeText(1)).toBe("1");
+    expect(badgeText(9)).toBe("9");
+    expect(badgeText(10)).toBe("9+");
+  });
+});
+
+describe("unreadLabel", () => {
+  it("says how many are unread, or nothing when none are", () => {
+    expect(unreadLabel(2)).toBe("2 unread");
+    expect(unreadLabel(0)).toBe("");
   });
 });

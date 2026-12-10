@@ -136,3 +136,13 @@ export function listingLabel(type: ListingType): string {
 export function itemSummary(item: ConversationItem): string {
   return `${listingLabel(item.listingType)} · ${item.building.name}`;
 }
+
+/** The number on an unread badge: the count up to 9, then "9+", so the badge stays small. */
+export function badgeText(count: number): string {
+  return count > 9 ? "9+" : String(count);
+}
+
+/** What a screen reader says about unread messages, such as "2 unread", or nothing when there are none. */
+export function unreadLabel(count: number): string {
+  return count > 0 ? `${count} unread` : "";
+}
