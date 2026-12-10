@@ -14,7 +14,9 @@ import {
   getProfile,
   getTestAccountToken,
   listConversations,
+  getUnreadCount,
   listMessages,
+  markConversationRead,
   type NewListing,
   sendMessage,
   setSessionExpiredHandler,
@@ -325,6 +327,26 @@ describe("messaging requests", () => {
     fetchMock.mockResolvedValue(respondWith(400, { title: "Bad Request", status: 400, detail: "Some fields are invalid.", errors }));
 
     await expect(sendMessage(7, " ")).rejects.toMatchObject({ status: 400, fieldErrors: errors });
+  });
+
+  it("marks a conversation read with a PUT naming the newest message shown", async () => {
+    fetchMock.mockResolvedValue(respondWith(204, null));
+
+    await expect(markConversationRead(7, 31)).resolves.toBeUndefined();
+
+    expect(request()[0]).toMatch(/\/api\/conversations\/7\/read$/);
+    expect(request()[1].method).toBe("PUT");
+    expect(JSON.parse(request()[1].body as string)).toEqual({ lastReadMessageId: 31 });
+    expect(headers().Authorization).toBe("Bearer the-token");
+  });
+
+  it("gets the number of conversations with unread messages", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, { count: 2 }));
+
+    await expect(getUnreadCount()).resolves.toBe(2);
+
+    expect(request()[0]).toMatch(/\/api\/conversations\/unread-count$/);
+    expect(headers().Authorization).toBe("Bearer the-token");
   });
 });
 

@@ -1,8 +1,12 @@
+import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { Link, router } from "expo-router";
+import { Link, router, useFocusEffect } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { useProfile } from "@/features/account/useProfile";
+import { badgeText } from "@/features/messages/format";
+import { BADGE_POLL_MS, useUnreadCount } from "@/features/messages/useUnreadCount";
+import { usePolling } from "@/lib/usePolling";
 import { describeAge } from "./age";
 import { describeLocation, LISTING_TYPE_LABELS } from "./labels";
 import { useListings } from "./useListings";
@@ -15,6 +19,18 @@ export function HomeScreen() {
   const { profile } = useProfile();
   const now = useNow();
   const insets = useSafeAreaInsets();
+  const { count: unread, refresh: refreshUnread } = useUnreadCount();
+  const [focused, setFocused] = useState(false);
+
+  // Checks for unread messages on the way back from a conversation, and every so often while open.
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      void refreshUnread();
+      return () => setFocused(false);
+    }, [refreshUnread]),
+  );
+  usePolling(refreshUnread, BADGE_POLL_MS, focused);
 
   return (
     <View style={styles.screen}>
@@ -26,8 +42,13 @@ export function HomeScreen() {
           <Link href="/map" style={styles.headerLink}>
             Whole map
           </Link>
-          <Link href="/messages" style={styles.headerLink}>
+          <Link
+            href="/messages"
+            accessibilityLabel={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
+            style={styles.headerLink}
+          >
             Messages
+            {unread > 0 ? <Text style={styles.badge}>{` ${badgeText(unread)} `}</Text> : null}
           </Link>
           <Pressable accessibilityRole="button" onPress={() => void signOut()}>
             <Text style={styles.headerLink}>Sign out</Text>
@@ -86,6 +107,7 @@ const styles = StyleSheet.create({
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
   headerActions: { flexDirection: "row", gap: 16 },
   headerLink: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  badge: { backgroundColor: "#D9372B", borderRadius: 9, color: "#FFFFFF", fontSize: 12, fontWeight: "700", marginLeft: 4, overflow: "hidden" },
   account: { borderBottomColor: "#E3E8EE", borderBottomWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
   accountText: { color: "#112E51", fontSize: 14, fontWeight: "600" },
   state: { gap: 8, padding: 16 },

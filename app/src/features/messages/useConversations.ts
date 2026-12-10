@@ -79,7 +79,7 @@ export function useConversations(list: () => Promise<Conversation[]> = listConve
   return { conversations, status, errorMessage, refreshing, load, refresh, poll };
 }
 
-/** Whether two inboxes show the same thing: the same conversations, in order, with the same newest message. */
+/** Whether two inboxes show the same thing: the same conversations, in order, with the same newest message and unread count. */
 function sameInbox(a: Conversation[], b: Conversation[]): boolean {
   return (
     a.length === b.length &&
@@ -87,7 +87,8 @@ function sameInbox(a: Conversation[], b: Conversation[]): boolean {
       (conversation, index) =>
         conversation.id === b[index].id &&
         conversation.lastActivityAt === b[index].lastActivityAt &&
-        conversation.lastMessage?.id === b[index].lastMessage?.id,
+        conversation.lastMessage?.id === b[index].lastMessage?.id &&
+        conversation.unreadCount === b[index].unreadCount,
     )
   );
 }

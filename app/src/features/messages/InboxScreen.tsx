@@ -6,7 +6,7 @@ import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
 import { usePolling } from "@/lib/usePolling";
 import { colors } from "./colors";
-import { inboxTime, initials, itemSummary, previewText } from "./format";
+import { badgeText, inboxTime, initials, itemSummary, previewText, unreadLabel } from "./format";
 import { MessagesHeader } from "./MessagesHeader";
 import { SignInPrompt } from "./SignInPrompt";
 import type { Conversation } from "./types";
@@ -91,16 +91,19 @@ type ConversationRowProps = {
   onPress: () => void;
 };
 
-/** One conversation in the inbox: who it's with, the item, the newest message, and when. */
+/** One conversation in the inbox: who it's with, the item, the newest message, and when. Unread ones are bold. */
 function ConversationRow({ conversation, now, onPress }: ConversationRowProps) {
-  const { item, otherParticipant } = conversation;
+  const { item, otherParticipant, unreadCount } = conversation;
   const time = inboxTime(conversation.lastActivityAt, now);
   const preview = previewText(conversation);
+  const unread = unreadCount > 0;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${otherParticipant.displayName}, about ${item.title}. ${preview}. ${time}`}
+      accessibilityLabel={[`${otherParticipant.displayName}, about ${item.title}`, unreadLabel(unreadCount), preview, time]
+        .filter((part) => part.length > 0)
+        .join(". ")}
       accessibilityHint="Opens the conversation"
       onPress={onPress}
       android_ripple={{ color: colors.pressed }}
@@ -111,15 +114,20 @@ function ConversationRow({ conversation, now, onPress }: ConversationRowProps) {
       </View>
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
-          <Text numberOfLines={1} style={styles.name}>
+          <Text numberOfLines={1} style={[styles.name, unread && styles.unreadText]}>
             {otherParticipant.displayName}
           </Text>
-          <Text style={styles.time}>{time}</Text>
+          <Text style={[styles.time, unread && styles.unreadTime]}>{time}</Text>
+          {unread ? (
+            <View style={styles.unreadBadge}>
+              <Text style={styles.unreadBadgeText}>{badgeText(unreadCount)}</Text>
+            </View>
+          ) : null}
         </View>
         <Text numberOfLines={1} style={styles.item}>
           {item.title} · {itemSummary(item)}
         </Text>
-        <Text numberOfLines={1} style={styles.preview}>
+        <Text numberOfLines={1} style={[styles.preview, unread && styles.unreadPreview]}>
           {preview}
         </Text>
       </View>
@@ -176,6 +184,19 @@ const styles = StyleSheet.create({
   time: { color: colors.secondary, fontSize: 12 },
   item: { color: colors.secondary, fontSize: 13 },
   preview: { color: colors.secondary, fontSize: 14 },
+  unreadText: { fontWeight: "800" },
+  unreadTime: { color: colors.navy, fontWeight: "700" },
+  unreadPreview: { color: colors.text, fontWeight: "600" },
+  unreadBadge: {
+    alignItems: "center",
+    alignSelf: "center",
+    backgroundColor: colors.navy,
+    borderRadius: 10,
+    minWidth: 20,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  unreadBadgeText: { color: "#FFFFFF", fontSize: 12, fontWeight: "700" },
   emptyTitle: { color: colors.text, fontSize: 17, fontWeight: "700" },
   emptyText: { color: colors.secondary, fontSize: 14, maxWidth: 320, textAlign: "center" },
 });
