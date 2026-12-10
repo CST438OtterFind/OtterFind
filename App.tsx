@@ -60,10 +60,13 @@ export default function App({
         {googleError ? <Text role="alert" style={styles.error}>{googleError}</Text> : null}
         <Text style={styles.note}>Sign in to browse and report campus finds.</Text>
 
-        <View style={styles.testButtons}>
-          <SignInButton label="Test Item Details" onPress={() => setCurrentScreen('item-details')} />
-          <SignInButton label="Test Report an Item" onPress={() => setCurrentScreen('report-item')} />
-        </View>
+        {/* Demo-only screens. Shown in local and test builds, never on the deployed site. */}
+        {process.env.EXPO_PUBLIC_TEST_ACCOUNT === 'true' ? (
+          <View style={styles.testButtons}>
+            <SignInButton label="Test Item Details" onPress={() => setCurrentScreen('item-details')} />
+            <SignInButton label="Test Report an Item" onPress={() => setCurrentScreen('report-item')} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
