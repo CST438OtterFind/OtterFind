@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.17",
-    "@maplibre/maplibre-react-native": "^11.5.1",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "expo": "~58.0.23",
     "expo-auth-session": "~58.0.19",
@@ -29,7 +29,7 @@
     "expo-status-bar": "~58.0.4",
     "expo-system-ui": "~58.0.7",
     "expo-web-browser": "~58.1.0",
-    "maplibre-gl": "^6.19.0",
+    "maplibre-gl": "^6.20.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
