@@ -375,14 +375,10 @@ test.describe("signed out", () => {
     await page.close();
   });
 
-  test("the sign-in page still reaches the team's test screens and the map", async ({ browser }) => {
+  test("the sign-in page reaches the campus map", async ({ browser }) => {
     const page = await browser.newPage({ baseURL: "http://localhost:8081" });
     await stubBaseMap(page);
     await page.goto("/");
-
-    await page.getByRole("button", { name: "Test Report an Item" }).click();
-    await expect(page.getByText("Report an Item", { exact: true })).toBeVisible();
-    await page.getByText("Go Back").click();
 
     await page.getByRole("link", { name: "View campus map" }).click();
     await expect(page).toHaveURL(/\/map$/);
@@ -390,3 +386,60 @@ test.describe("signed out", () => {
     await page.close();
   });
 });
+test("a signed-in user can report an item from the home page", async ({ page }) => {
+  const title = uniqueTitle("Test Report Card");
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Report an Item" }).click();
+
+  await expect(page).toHaveURL(/\/items\/report$/);
+
+  await page.getByRole("radio", { name: "Found", exact: true }).click();
+  await page.getByLabel("Item Name", { exact: true }).fill(title);
+  await page.getByRole("radio", { name: "Other", exact: true }).click();
+  await page.getByLabel("Description", { exact: true }).fill("Testing the reporting form.");
+  await page.getByLabel("Search buildings").fill("Library");
+  await page.getByRole("radio", { name: "Library", exact: true }).click();
+  await page.getByLabel("Floor", { exact: true }).fill("2");
+
+  await page.getByRole("button", { name: "Submit Report" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(listingRow(page, title)).toBeVisible();
+
+  await listingRow(page, title).click();
+
+  await expect(page.getByText(title, { exact: true })).toBeVisible();
+  await expect(page.getByText("Library, floor 2", { exact: true })).toBeVisible();
+  await expect(page.getByText("Testing the reporting form.")).toBeVisible();
+
+  await expect(page.getByTestId("listing-map")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Show on map" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Delete listing" }).click();
+  await expect(listingRow(page, title)).toHaveCount(0);
+});
+
+test("the reporting form requires a valid item name", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Report an Item" }).click();
+  await page.getByRole("button", { name: "Submit Report" }).click();
+
+  await expect(
+      page.getByText("Item name must be between 4 and 120 characters.")
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/items\/report$/);
+});
+
+test("the reporting form requires a building", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Report an Item" }).click();
+  await page.getByLabel("Item Name", { exact: true }).fill("Test Water Bottle");
+  await page.getByRole("button", { name: "Submit Report" }).click();
+
+  await expect(
+      page.getByText("Please choose a building.", { exact: true })
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/items\/report$/);
+});
+

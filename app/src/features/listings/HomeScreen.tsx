@@ -33,6 +33,10 @@ export function HomeScreen() {
         </View>
       </View>
 
+      <Pressable accessibilityRole="button" onPress={() => router.push("/items/report")} style={styles.reportButton}>
+        <Text style={styles.reportButtonText}>Report an Item</Text>
+      </Pressable>
+
       {status === "loading" || status === "slow" ? (
         <View style={styles.state}>
           <ActivityIndicator color="#112E51" />
@@ -57,7 +61,7 @@ export function HomeScreen() {
         <FlatList
           data={listings}
           keyExtractor={(listing) => String(listing.id)}
-          ListEmptyComponent={<Text style={styles.stateText}>Nothing has been posted yet. Open the map to drop the first pin.</Text>}
+          ListEmptyComponent={<Text style={styles.stateText}>Nothing has been posted yet. Report an item or open the map to drop the first pin.</Text>}
           renderItem={({ item }) => (
             <Pressable accessibilityRole="link" onPress={() => router.push(`/items/${item.id}`)} style={styles.row}>
               <Text style={styles.rowTitle}>
@@ -88,4 +92,6 @@ const styles = StyleSheet.create({
   row: { borderBottomColor: "#E3E8EE", borderBottomWidth: 1, gap: 4, paddingHorizontal: 16, paddingVertical: 14 },
   rowTitle: { color: "#112E51", fontSize: 16, fontWeight: "600" },
   rowDetail: { color: "#3C4A57", fontSize: 14 },
+  reportButton: {backgroundColor: "#112E51", borderRadius: 8, marginHorizontal: 16, marginVertical: 12, padding: 14, alignItems: "center",},
+  reportButtonText: {color: "#FFFFFF", fontSize: 16, fontWeight: "600",},
 });
