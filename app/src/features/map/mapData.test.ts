@@ -48,11 +48,12 @@ describe("offCampusMask", () => {
     }
   });
 
-  it("cuts the hole at the campus corners", () => {
-    const [, hole] = rings();
-    const [zone] = CAMPUS_ZONES;
-    expect(hole).toContainEqual([zone.west, zone.south]);
-    expect(hole).toContainEqual([zone.east, zone.north]);
+  it("cuts a hole at the corners of each campus zone", () => {
+    const [, ...holes] = rings();
+    CAMPUS_ZONES.forEach((zone, index) => {
+      expect(holes[index]).toContainEqual([zone.west, zone.south]);
+      expect(holes[index]).toContainEqual([zone.east, zone.north]);
+    });
   });
 });
 

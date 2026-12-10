@@ -44,7 +44,7 @@ class TestAccountApiTest {
 
         val listings = given().port(port).header("Authorization", "Bearer $token").get("/api/items").then().statusCode(200).extract().jsonPath()
 
-        assertEquals(6, listings.getList<Any>("$").size)
+        assertEquals(7, listings.getList<Any>("$").size)
         assertEquals("Grey tabby cat", listings.getString("[0].title"))
         assertEquals(true, listings.getBoolean("[0].mine"))
     }
@@ -61,7 +61,8 @@ class TestAccountApiTest {
             .jsonPath().getList<Map<String, Any?>>("$")
 
         val pinned = listings.filter { it["latitude"] != null }
-        assertEquals(5, pinned.size)
+        assertEquals(6, pinned.size)
+        assertTrue(pinned.any { (it["building"] as Map<*, *>)["name"] == "Schoonover Dog Park" }, "No East Campus listing")
         assertTrue(pinned.all { isOnCampus((it["latitude"] as Number).toDouble(), (it["longitude"] as Number).toDouble()) })
     }
 }

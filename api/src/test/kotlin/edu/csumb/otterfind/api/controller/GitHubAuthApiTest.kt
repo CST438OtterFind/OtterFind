@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.`when`
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
@@ -139,6 +140,19 @@ class GitHubAuthApiTest {
         assertEquals(1, count())
         assertEquals("GOOGLE", jdbc.queryForObject("SELECT oauth_provider FROM users", String::class.java))
         assertFalse(response.asString().contains("\"token\""))
+    }
+
+    @Test
+    fun `Android callback reuses the same GitHub account and issues an app JWT`() {
+        val first = signIn()
+        assertEquals(200, first.statusCode())
+        val response = signIn(body() + ("redirectUri" to "otterfind://auth"))
+        assertEquals(200, response.statusCode(), response.asString())
+        assertEquals(first.jsonPath().getLong("user.id"), response.jsonPath().getLong("user.id"))
+        assertEquals(1, count())
+        verify(github).exchange("test-code", verifier, "otterfind://auth")
+        val jwt = response.jsonPath().getString("token")
+        assertEquals(200, given().port(port).header("Authorization", "Bearer $jwt").get("/api/items").statusCode())
     }
 
     @Test

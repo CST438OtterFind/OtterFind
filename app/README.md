@@ -8,10 +8,11 @@ at the repo root, so install and run everything from the root. See the root `REA
 Signed out:
 
 - See the campus map with a marker for each building. The buildings come from the API.
+- Choose **East Campus**, or drag over to it, to see its streets and parks in place of the main campus buildings.
 - Drag and zoom. The map stops at the campus limit, and everything off campus is shaded.
 - Choose a building, search for one, or tap the map to drop a pin. Tapping off campus is refused.
-- Open **Messages** to see the inbox, open a conversation, and send a message. It runs on sample
-  conversations until the messaging API and sign-in exist, and resets when the app reloads.
+- Signed in, open someone else's listing and choose **Message** to start a conversation, or open **Messages** in
+  the header to see your inbox and reply. Your own listings have no **Message** button.
 
 With the test account, as described in the root `README.md`:
 
@@ -28,8 +29,8 @@ With the test account, as described in the root `README.md`:
 | `/` | Listings when signed in, otherwise the sign-in page in the root `App.tsx` | `GET /api/items` |
 | `/map` | The whole-campus map. `?item=42` centers it on that listing | `GET /api/buildings`, `GET /api/items` |
 | `/items/42` | One listing | `GET /api/items/42` |
-| `/messages` | Your conversations, most recent first | None yet. Will be `GET /api/conversations` |
-| `/messages/<id>` | One conversation, with a box to send a message | None yet. Will be `GET` and `POST /api/conversations/{id}/messages` |
+| `/messages` | Your conversations, most recent first | `GET /api/conversations` |
+| `/messages/<id>` | One conversation, with a box to send a message | `GET /api/conversations/{id}`, `GET` and `POST /api/conversations/{id}/messages` |
 
 ## Test it
 
@@ -60,7 +61,6 @@ The Playwright tests cover the web client. They don't run on Android, so check A
 | `src/features/map/CampusMap.native.tsx` | The map on Android (`@maplibre/maplibre-react-native`) |
 | `src/features/map/MapScreen.tsx`, `MapPanel.tsx` | The screen around the map, shared by both platforms |
 | `src/features/messages/format.ts` | The message rules (1 to 1000 characters) and the times and labels the screens show |
-| `src/features/messages/sampleMessages.ts` | A stand-in for the messaging API, with the same rules, until the real one exists |
 | `src/features/messages/useConversations.ts`, `useConversation.ts` | Loading the inbox and one conversation, and sending |
 | `src/features/messages/InboxScreen.tsx`, `ConversationScreen.tsx` | The messaging screens, shared by both platforms |
 | `e2e/` | The Playwright test |
@@ -76,8 +76,6 @@ The Playwright tests cover the web client. They don't run on Android, so check A
   API makes the real decision, so change both together.
 - **Connecting real sign-in:** call `signIn(token)` from `useSession()` with the API's token, where the token's
   subject is the user's ID. Then remove the "Use test account" button from `src/app/index.tsx`.
-- **Messaging runs on sample data for now.** `sampleMessages.ts` stands in for the messaging routes in
-  `docs/openapi.yaml`, with the same rules, including 404 for a conversation that isn't yours. Its
-  functions have the same signatures the real ones in `src/lib/api.ts` will have, so connecting the
-  screens means adding those to `api.ts` and passing them to `useConversations` and `useConversation`.
+- **Messaging needs sign-in.** The messaging pages show a sign-in prompt when nobody is signed in. The API decides
+  who's in a conversation, and answers 404 for one that isn't yours, so the app shows that message as it is.
 - **Credit:** the map data is © OpenStreetMap contributors, and that credit must stay visible.

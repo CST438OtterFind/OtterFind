@@ -1,4 +1,23 @@
-import { ApiError, apiBaseUrl, createListing, deleteListing, exchangeGitHubCode, getBuildings, getListing, getListings, getTestAccountToken, type NewListing, setSessionExpiredHandler } from "./api";
+import {
+  ApiError,
+  apiBaseUrl,
+  createListing,
+  deleteListing,
+  exchangeGitHubCode,
+  exchangeGoogleCode,
+  exchangeGoogleIdToken,
+  getBuildings,
+  getConversation,
+  getListing,
+  getListings,
+  getTestAccountToken,
+  listConversations,
+  listMessages,
+  type NewListing,
+  sendMessage,
+  setSessionExpiredHandler,
+  startConversation,
+} from "./api";
 import { tokenStore } from "./tokenStore";
 
 jest.mock("./tokenStore", () => ({ tokenStore: { get: jest.fn() } }));
@@ -230,4 +249,86 @@ describe("listing requests", () => {
     expect(request()[0]).toMatch(/\/test\/token\?email=e2e-user%40example\.test$/);
     expect(headers().Authorization).toBeUndefined();
   });
+});
+
+describe("exchangeGoogleCode", () => {
+  const body = { code: "google-code", codeVerifier: "verifier", redirectUri: "http://localhost:8081/auth" };
+  it("posts the code and verifier without a prior app token", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, { token: "google-app-token", user: { id: 2 } }));
+    await expect(exchangeGoogleCode(body)).resolves.toMatchObject({ token: "google-app-token" });
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/auth\/google$/);
+    expect(fetchMock.mock.calls[0][1].body).toBe(JSON.stringify(body));
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
+  });
+  it("preserves a provider conflict message", async () => {
+    fetchMock.mockResolvedValue(respondWith(409, { detail: "Sign in with GitHub." }));
+    await expect(exchangeGoogleCode(body)).rejects.toMatchObject({ status: 409, message: "Sign in with GitHub." });
+  });
+});
+
+describe("messaging requests", () => {
+  const request = () => fetchMock.mock.calls[0] as [string, RequestInit];
+  const headers = () => request()[1].headers as Record<string, string>;
+
+  it("starts a conversation about a listing with a POST and no body", async () => {
+    fetchMock.mockResolvedValue(respondWith(201, { id: 7 }));
+
+    await expect(startConversation(12)).resolves.toEqual({ id: 7 });
+
+    expect(request()[0]).toMatch(/\/api\/items\/12\/conversations$/);
+    expect(request()[1].method).toBe("POST");
+    expect(request()[1].body).toBeUndefined();
+    expect(headers().Authorization).toBe("Bearer the-token");
+  });
+
+  it("lists the signed-in user's conversations with their token", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, []));
+
+    await expect(listConversations()).resolves.toEqual([]);
+
+    expect(request()[0]).toMatch(/\/api\/conversations$/);
+    expect(headers().Authorization).toBe("Bearer the-token");
+  });
+
+  it("loads one conversation and its messages by ID", async () => {
+    fetchMock.mockResolvedValueOnce(respondWith(200, { id: 7 })).mockResolvedValueOnce(respondWith(200, []));
+
+    await expect(getConversation(7)).resolves.toEqual({ id: 7 });
+    await expect(listMessages(7)).resolves.toEqual([]);
+
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/api\/conversations\/7$/);
+    expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/conversations\/7\/messages$/);
+  });
+
+  it("sends a message as JSON with only its text", async () => {
+    fetchMock.mockResolvedValue(respondWith(201, { id: 31, text: "Is this yours?" }));
+
+    await expect(sendMessage(7, "Is this yours?")).resolves.toMatchObject({ id: 31 });
+
+    expect(request()[0]).toMatch(/\/api\/conversations\/7\/messages$/);
+    expect(request()[1].method).toBe("POST");
+    expect(JSON.parse(request()[1].body as string)).toEqual({ text: "Is this yours?" });
+    expect(headers().Authorization).toBe("Bearer the-token");
+  });
+
+  it("keeps the API's message for a conversation that isn't yours", async () => {
+    fetchMock.mockResolvedValue(respondWith(404, { title: "Not Found", status: 404, detail: "This conversation doesn't exist, or it isn't yours." }));
+
+    await expect(listMessages(99)).rejects.toMatchObject({ status: 404, message: "This conversation doesn't exist, or it isn't yours." });
+  });
+
+  it("keeps the field error when the API refuses a message's text", async () => {
+    const errors = [{ field: "text", message: "Write a message first." }];
+    fetchMock.mockResolvedValue(respondWith(400, { title: "Bad Request", status: 400, detail: "Some fields are invalid.", errors }));
+
+    await expect(sendMessage(7, " ")).rejects.toMatchObject({ status: 400, fieldErrors: errors });
+  });
+});
+
+it("native Google verification sends only the ID token and no previous app JWT", async () => {
+  const fetchMock = jest.spyOn(global, "fetch").mockResolvedValue(respondWith(200, { token: "app-jwt" }) as Response);
+  expect((await exchangeGoogleIdToken("google-id-token")).token).toBe("app-jwt");
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/google"), expect.objectContaining({
+    method: "POST", body: JSON.stringify({ idToken: "google-id-token" }), headers: { "Content-Type": "application/json" },
+  }));
 });

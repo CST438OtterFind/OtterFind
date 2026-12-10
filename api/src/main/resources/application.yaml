@@ -31,4 +31,11 @@ app:
       # Read only by the API; never expose the secret through EXPO_PUBLIC_* variables.
       client-id: ${GITHUB_CLIENT_ID:}
       client-secret: ${GITHUB_CLIENT_SECRET:}
-      redirect-uris: ${GITHUB_REDIRECT_URIS:http://localhost:8081/auth}
+      redirect-uris: ${GITHUB_REDIRECT_URIS:http://localhost:8081/auth,otterfind://auth}
+      android-client-id: ${GITHUB_ANDROID_CLIENT_ID:}
+      android-client-secret: ${GITHUB_ANDROID_CLIENT_SECRET:}
+    google:
+      # Use the Web application OAuth client. Its secret stays on the API.
+      web-client-id: ${GOOGLE_WEB_CLIENT_ID:}
+      web-client-secret: ${GOOGLE_WEB_CLIENT_SECRET:}
+      redirect-uris: ${GOOGLE_REDIRECT_URIS:http://localhost:8081/auth}

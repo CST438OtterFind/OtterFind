@@ -18,11 +18,71 @@ Restart Expo after changing public environment variables.
 Click **Continue with GitHub** and approve access. The popup returns to `/auth` and closes;
 the original window exchanges the code with the API, saves the app JWT, and shows the listings.
 Signing out and signing in again should reuse the same account. Cancelled sign-in should leave
-you signed out. Google remains a placeholder; this milestone enables GitHub on web.
+you signed out. Both GitHub and Google web sign-in use this session flow.
 
 For a deployed web client, register its HTTPS `/auth` callback on GitHub and add it to
 `GITHUB_REDIRECT_URIS` on the API. Also set the API's `APP_CORS_ORIGINS` to allow that web origin,
 and supply `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_GITHUB_CLIENT_ID` when building the web app.
+
+## GitHub sign-in on Android
+
+Use a separate GitHub **OAuth App** with callback `otterfind://auth`. Leave the web OAuth App's
+callback and credentials in place. Set `EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID` and
+`GITHUB_ANDROID_CLIENT_ID` to the Android client ID, and set `GITHUB_ANDROID_CLIENT_SECRET`
+on the API only. Add `otterfind://auth` to `GITHUB_REDIRECT_URIS`, preserving any web callbacks.
+The API selects credentials by the exact allowlisted callback; Android never sends a client secret.
+
+Rebuild the local API with `docker compose up -d --build api`. If this database has already been used
+for E2E tests, use `docker compose -f compose.yaml -f compose.e2e.yml up -d --build api` instead
+(see [Flyway troubleshooting](docs/runbook.md#api-exits-after-running-e2e-tests)). Start an Android emulator, then
+run `npm run android` from the repo root (a development build, not Expo Go). Test the installed
+scheme with `npx uri-scheme open "otterfind://auth" --android`. After changing public environment
+variables, restart Metro. The Android emulator uses `http://10.0.2.2:8080` for the local API by
+default; if `EXPO_PUBLIC_API_URL` is set, it overrides that default. A physical phone needs a
+reachable API address, such as the deployed HTTPS API.
+
+Tap **Continue with GitHub**, approve access, and confirm the browser returns to OtterFind and
+opens the feed. Check cancellation, sign-out, app restart, and repeat sign-in using the same
+GitHub account as web (the user ID should stay the same). The app stores its JWT in SecureStore.
+A direct callback with no pending sign-in must not create a session. The app must remain alive
+during browser sign-in; if Android closes it, start sign-in again.
+
+For the deployed API, add the Android credentials and callback in Render's environment settings
+and redeploy. If GitHub rejects the custom callback, follow the fixed HTTPS bounce-endpoint
+fallback in Appendix I §4.4 before changing the authorization and exchange redirect URIs.
+
+## Google sign-in on web
+
+Create a Google Auth platform **Web application** OAuth client. Register JavaScript origin
+`http://localhost:8081` and redirect URI `http://localhost:8081/auth`.
+Set `GOOGLE_WEB_CLIENT_ID`, `GOOGLE_WEB_CLIENT_SECRET`, and `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+in the root `.env`; both client-ID values must match. The secret is API-only.
+`GOOGLE_REDIRECT_URIS` defaults to the local callback. Restart the API and Expo after configuration changes.
+
+Start the API and web app as above, then click **Continue with Google**. The client requests only
+`openid email profile`; the API exchanges the code with PKCE, verifies Google's ID token,
+and issues an OtterFind JWT. Returning Google users reuse their account. If the email already
+belongs to a GitHub identity, sign-in returns 409 naming GitHub; provider accounts are never linked.
+Use a different email to test successful Google account creation.
+
+For deployment, register the HTTPS web `/auth` callback in Google Cloud, add it to the API's
+`GOOGLE_REDIRECT_URIS`, and configure `APP_CORS_ORIGINS`. Provide `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
+and `EXPO_PUBLIC_API_URL` at web build time.
+
+## Google sign-in on Android
+
+Register a Google **Android** OAuth client in the same Google Cloud project as the Web client,
+using package `edu.csumb.otterfind` and the SHA-1 of the certificate signing the installed build.
+The native library uses the existing `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` as its backend audience;
+it must match `GOOGLE_WEB_CLIENT_ID` on the API. The Android client ID and a client secret are not
+passed to the native library.
+
+The Google button opens native sign-in after checking Play Services. It sends only the Google ID
+token to `POST /auth/google`; the API verifies it, reuses the account rules, and issues the app JWT
+stored in SecureStore. Cancellation creates no session; a GitHub email conflict still returns 409.
+Rebuild the API and Android development build before manual testing. Use a Google Play-enabled
+emulator with a Google account or a suitable physical device. Automated checks cover the native
+flow; real-account Android verification is still required after this implementation.
 
 The Expo app lives at the repository root. The Spring Boot API remains in `api/`. The map, the listings and
 the app's routes are in `app/`, which shares one install with the root through npm workspaces.
@@ -102,9 +162,11 @@ In another terminal:
 EXPO_PUBLIC_TEST_ACCOUNT=true npm run web
 ```
 
-Choose **Use test account**. You'll see six seeded listings, and any pin you save goes to your local
-Postgres. The test account only exists under `compose.e2e.yml`, so it can't be used on the deployed API. Plain
-`docker compose up` runs the same stack with no test account or test data.
+Choose **Use test account**. You'll see seven seeded listings, and any pin you save goes to your local
+Postgres. The test-token endpoint is only enabled under `compose.e2e.yml`, so it cannot be used on the
+deployed API. On a fresh database, plain `docker compose up` starts without the test seed. After E2E
+seeding, keep using the E2E Compose configuration with that database; switching back can fail Flyway
+validation because the seed migration is no longer loaded. See the [runbook](docs/runbook.md#api-exits-after-running-e2e-tests).
 
 ## Run the tests
 
@@ -130,8 +192,10 @@ npm start
 Press `w` to open the app in your browser, or run `npm run web` instead. The map loads its buildings from the
 API, so start the API first (quick start, step 3).
 
-The Google and GitHub buttons are UI placeholders. OAuth isn't connected yet. **View campus map** opens the map,
-and **Messages** opens messaging, which runs on sample conversations until the messaging API exists.
+Google and GitHub sign-in are connected on web; GitHub also works in the Android development build.
+Google Android sign-in uses the native Google library. **View campus map** opens the map,
+and once you're signed in, **Messages** in the header opens your conversations. To start one, open a listing
+someone else posted and choose **Message**. With the test account, the inbox already has one conversation.
 
 ### Android
 

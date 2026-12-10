@@ -11,6 +11,12 @@ test.beforeEach(async ({ page, request }) => {
 const uniqueTitle = (name: string) => `${name} ${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 const listingRow = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(title) });
 
+/** Changes a listing filter using its dropdown. */
+async function selectListingFilter(page: Page, current: string, next: string) {
+  await page.getByRole("button", { name: `${current} ▼`, exact: true }).click();
+  await page.getByRole("button", { name: next, exact: true }).click();
+}
+
 /** Saves a pin on the Library from the map, and returns once the map confirms it. */
 async function savePin(page: Page, title: string) {
   await page.goto("/map");
@@ -96,6 +102,132 @@ test("the whole map lists every listing with its age, and a legend for the pin c
   await expect(page.getByText("Older")).toBeVisible();
 });
 
+test("the map filters listings by ownership and restores all items", async ({ page }) => {
+  await page.goto("/map");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toBeVisible();
+
+  await selectListingFilter(page, "All Items", "My Listings");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Blue swim jacket")).toBeVisible();
+
+  await expect(listingRow(page, "Silver laptop")).toHaveCount(0);
+  await expect(listingRow(page, "Car keys on lanyard")).toHaveCount(0);
+  await expect(listingRow(page, "Statistics notebook")).toHaveCount(0);
+  await expect(listingRow(page, "Water bottle, no pin")).toHaveCount(0);
+
+  await selectListingFilter(page, "My Listings", "All Items");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+});
+
+test("the map filters listings by item type and restores all types", async ({ page }) => {
+  await page.goto("/map");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+
+  await selectListingFilter(page, "All Types", "Lost");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toHaveCount(0);
+  await expect(listingRow(page, "Blue swim jacket")).toHaveCount(0);
+
+  await selectListingFilter(page, "Lost", "Found");
+
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+  await expect(listingRow(page, "Blue swim jacket")).toBeVisible();
+  await expect(listingRow(page, "Grey tabby cat")).toHaveCount(0);
+  await expect(listingRow(page, "Silver laptop")).toHaveCount(0);
+
+  await selectListingFilter(page, "Found", "All Types");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+});
+
+test("the map combines ownership and item type filters", async ({ page }) => {
+  await page.goto("/map");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toBeVisible();
+
+  await selectListingFilter(page, "All Items", "My Listings");
+  await selectListingFilter(page, "All Types", "Lost");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toHaveCount(0);
+  await expect(listingRow(page, "Blue swim jacket")).toHaveCount(0);
+  await expect(listingRow(page, "Car keys on lanyard")).toHaveCount(0);
+
+  await selectListingFilter(page, "Lost", "Found");
+
+  await expect(listingRow(page, "Blue swim jacket")).toBeVisible();
+  await expect(listingRow(page, "Grey tabby cat")).toHaveCount(0);
+  await expect(listingRow(page, "Car keys on lanyard")).toHaveCount(0);
+  await expect(listingRow(page, "Silver laptop")).toHaveCount(0);
+
+  await selectListingFilter(page, "My Listings", "All Items");
+
+  await expect(listingRow(page, "Blue swim jacket")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+  await expect(listingRow(page, "Grey tabby cat")).toHaveCount(0);
+
+  await selectListingFilter(page, "Found", "All Types");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, "Silver laptop")).toBeVisible();
+  await expect(listingRow(page, "Blue swim jacket")).toBeVisible();
+  await expect(listingRow(page, "Car keys on lanyard")).toBeVisible();
+});
+
+test("the map displays a message when no listings match the selected filters", async ({ page }) => {
+  await page.route("**/api/items", async (route) => {
+    const response = await route.fetch();
+    const listings = await response.json();
+
+    await route.fulfill({
+      response,
+      json: listings.filter(
+          (listing: { title: string }) => listing.title === "Grey tabby cat"
+      ),
+    });
+  });
+
+  await page.goto("/map");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+
+  await selectListingFilter(page, "All Items", "My Listings");
+  await selectListingFilter(page, "All Types", "Found");
+
+  await expect(listingRow(page, "Grey tabby cat")).toHaveCount(0);
+  await expect(page.getByText("No listings match your selected filters.")).toBeVisible();
+
+  await selectListingFilter(page, "Found", "All Types");
+
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(page.getByText("No listings match your selected filters.")).toHaveCount(0);
+});
+
+test("the map back button returns to the home page", async ({ page }) => {
+  await page.goto("/map");
+
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+
+  await page.getByRole("button", { name: "Back to Home" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+});
+
 test("a saved pin survives a reload, shows on the home page, and can be deleted", async ({ page }) => {
   const title = uniqueTitle("Blue backpack");
 
@@ -112,6 +244,37 @@ test("a saved pin survives a reload, shows on the home page, and can be deleted"
 
   await page.goto("/");
   await expect(listingRow(page, "Grey tabby cat")).toBeVisible();
+  await expect(listingRow(page, title)).toHaveCount(0);
+});
+
+test("a seeded East Campus listing opens on the map with the East Campus places", async ({ page }) => {
+  await page.goto("/");
+  await listingRow(page, "Green dog leash").click();
+  await page.getByRole("button", { name: "Show on map" }).click();
+
+  await expect(page.getByTestId("focused-listing")).toContainText("Schoonover Dog Park");
+  await page.getByRole("radio", { name: "Streets & parks" }).click();
+  await expect(page.getByRole("button", { name: "Abrams Drive", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Library", exact: true })).toHaveCount(0);
+});
+
+test("an item can be posted in East Campus, found on the home page, and deleted", async ({ page }) => {
+  const title = uniqueTitle("Red bike helmet");
+  await page.goto("/map");
+  await page.getByRole("button", { name: "East Campus", exact: true }).click();
+  await page.getByRole("radio", { name: "Streets & parks" }).click();
+  await page.getByRole("button", { name: "Abrams Drive Park", exact: true }).click();
+  await page.getByLabel("What was lost or found").fill(title);
+  await page.getByRole("button", { name: "Save pin" }).click();
+  await expect(page.getByText(`Saved “${title}”.`)).toBeVisible();
+
+  await page.goto("/");
+  await expect(listingRow(page, title)).toContainText("Abrams Drive Park");
+  await listingRow(page, title).click();
+  await deleteOpenListing(page);
+
+  await page.goto("/");
+  await expect(listingRow(page, "Green dog leash")).toBeVisible();
   await expect(listingRow(page, title)).toHaveCount(0);
 });
 
@@ -152,6 +315,7 @@ test.describe("on a short phone screen", () => {
   test("the save button stays on screen", async ({ page }) => {
     await page.goto("/map");
     await page.getByRole("radio", { name: "Buildings" }).click();
+    await page.getByRole("textbox", { name: "Search buildings" }).fill("Library");
     await page.getByRole("button", { name: "Library", exact: true }).click();
 
     const save = await page.getByRole("button", { name: "Save pin" }).boundingBox();

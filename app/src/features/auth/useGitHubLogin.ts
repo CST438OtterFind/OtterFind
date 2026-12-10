@@ -10,15 +10,20 @@ const GITHUB_DISCOVERY = {
   tokenEndpoint: "https://github.com/login/oauth/access_token",
 };
 
-/** GitHub web sign-in from Appendix I §4.2. Expo validates state; the API exchanges the code using PKCE. */
+/** GitHub web and Android sign-in from Appendix I §4.2. Expo validates state; the API exchanges the code using PKCE. */
 export function useGitHubLogin() {
   const { signIn } = useSession();
   const [state, setState] = useState(() => Crypto.randomUUID());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inFlight = useRef(false);
-  const clientId = process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID?.trim();
-  const redirectUri = makeRedirectUri({ scheme: "otterfind", path: "auth" });
+  const supported = Platform.OS === "web" || Platform.OS === "android";
+  const clientId = (Platform.OS === "android"
+    ? process.env.EXPO_PUBLIC_GITHUB_ANDROID_CLIENT_ID
+    : process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID)?.trim();
+  const redirectUri = makeRedirectUri(Platform.OS === "android"
+    ? { scheme: "otterfind", path: "auth", native: "otterfind://auth" }
+    : { scheme: "otterfind", path: "auth" });
   const [request, , promptAsync] = useAuthRequest(
     {
       // Keep the hook mounted when config is absent; the button stays disabled and this ID is never sent.
@@ -33,7 +38,7 @@ export function useGitHubLogin() {
     GITHUB_DISCOVERY,
   );
 
-  const ready = Platform.OS === "web" && !!clientId && !!request?.codeVerifier && request.state === state;
+  const ready = supported && !!clientId && !!request?.codeVerifier && request.state === state;
 
   const signInWithGitHub = async () => {
     if (!ready || !request || inFlight.current) return;
@@ -56,7 +61,9 @@ export function useGitHubLogin() {
         setError("GitHub sign-in could not be verified. Please try again.");
       }
     } catch (caught) {
-      setError(caught instanceof ApiError ? caught.message : "Couldn't finish GitHub sign-in. Allow popups and try again.");
+      setError(caught instanceof ApiError ? caught.message : Platform.OS === "web"
+        ? "Couldn't finish GitHub sign-in. Allow popups and try again."
+        : "Couldn't finish GitHub sign-in. Please try again.");
     } finally {
       // A new state makes AuthSession prepare a fresh request and PKCE pair before another attempt.
       setState(Crypto.randomUUID());
@@ -65,6 +72,6 @@ export function useGitHubLogin() {
     }
   };
 
-  const unavailable = Platform.OS === "web" && !clientId ? "GitHub sign-in is currently unavailable." : null;
+  const unavailable = supported && !clientId ? "GitHub sign-in is currently unavailable." : null;
   return { ready, busy, error: error ?? unavailable, signInWithGitHub };
 }

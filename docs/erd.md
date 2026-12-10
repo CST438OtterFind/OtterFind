@@ -3,7 +3,7 @@
 Based on the ERD in `docs/prd.md` (PR #6), with the changes below so the tables can hold what the
 user stories require. **`BUILDING`, `USER` and `ITEM_LISTING` exist so far**
 (`V2__buildings.sql`, `V3__users.sql`, `V4__item_listings.sql`). The rest is the plan, and each table
-gets its migration when its story is built.
+gets its migration when its story is built. `CONVERSATION` and `MESSAGE` come in `V7__messaging.sql`.
 
 A map pin isn't its own table. It's the `latitude` and `longitude` on an `ITEM_LISTING` or `SIGHTING`.
 A listing is in one building, so `building_id` is the whole link between the two tables.
@@ -79,7 +79,7 @@ erDiagram
         long conversation_id FK
         long sender_id FK "the requester or the item's poster"
         string text "1 to 1000 characters after trimming"
-        string image_url "optional, once uploads exist"
+        string image_url "not in V7, added with photo uploads"
         datetime sent_at
     }
 ```
@@ -102,7 +102,7 @@ behind.
 
 | Deleted | Also deleted | Blocked? |
 |---|---|---|
-| `USER` | Their listings, sightings, participants and messages | No |
+| `USER` | Their listings and sightings, and every conversation they're in, with its messages | No |
 | `ITEM_LISTING` | Its sightings and conversations | No |
 | `CONVERSATION` | Its messages | No |
 | `BUILDING` | Nothing | Yes, while a listing or sighting uses it |
@@ -115,4 +115,5 @@ behind.
   about (the poster's listings), so cascading deletes cover it with no extra code.
 - **`BUILDING` holds outdoor places too:** PRD-4 requires a building, so an item lost outdoors uses the
   nearest one, with the floor left blank. Rows like "Main Quad" can be added later if that isn't
-  precise enough.
+  precise enough. `V6` does this for East Campus, which is mostly homes: its rows are streets, parks,
+  shared services and bus stops.

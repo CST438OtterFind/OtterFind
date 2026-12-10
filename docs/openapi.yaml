@@ -16,8 +16,10 @@ paths:
       operationId: signInWithGitHub
       summary: Exchange a GitHub authorization code for an OtterFind session
       description: >
-        Follows Appendix I. The web app sends the code, PKCE verifier and exact registered
-        redirect URI. The API verifies the provider identity, reuses the account by provider ID
+        Follows Appendix I. The web or Android app sends the code, PKCE verifier and exact registered
+        redirect URI. The allowlisted otterfind://auth callback selects the server's Android
+        GitHub client credentials; web callbacks select the web credentials. The API verifies
+        the provider identity, reuses the account by provider ID
         or creates a USER account using its verified primary email. An email already associated
         with another identity produces 409 and never links accounts. The GitHub token is not returned.
       tags: [Auth]
@@ -60,6 +62,59 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "503":
           description: GitHub sign-in credentials are not configured on the API
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /auth/google:
+    post:
+      operationId: signInWithGoogle
+      summary: Verify Google sign-in and return an OtterFind session
+      description: >
+        Follows Appendix I. Web sends the code, PKCE verifier and exact registered redirect URI.
+        Android sends only an idToken from the native Google sign-in library. Exactly one flow is required. The API verifies the Google ID-token signature, issuer, audience and expiration, reuses the account by provider ID
+        or creates a USER account using its verified email. An email already associated
+        with another identity produces 409 and never links accounts. The Google token is not returned.
+      tags: [Auth]
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GoogleAuthRequest"
+      responses:
+        "200":
+          description: Signed in; app JWT expires after APP_JWT_TTL (default one hour)
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid input, disallowed callback, rejected code or unverified email
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "409":
+          description: Email belongs to another identity; detail names the original provider
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "502":
+          description: Google is unavailable or returned an invalid identity response
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: Google sign-in credentials are not configured on the API
           content:
             application/problem+json:
               schema:
@@ -250,9 +305,11 @@ paths:
                 - id: 7
                   item:
                     id: 12
-                    itemName: Grey tabby cat
+                    title: Grey tabby cat
                     listingType: LOST
-                    buildingName: Library
+                    building:
+                      id: 25
+                      name: Library
                   otherParticipant:
                     id: 4
                     displayName: Maya R.
@@ -423,6 +480,24 @@ components:
           type: string
           maxLength: 2048
           example: http://localhost:8081/auth
+    GoogleAuthRequest:
+      oneOf:
+        - allOf:
+            - $ref: "#/components/schemas/CodeExchangeRequest"
+            - not:
+                required: [idToken]
+        - $ref: "#/components/schemas/GoogleIdTokenRequest"
+    GoogleIdTokenRequest:
+      type: object
+      additionalProperties: false
+      required: [idToken]
+      properties:
+        idToken:
+          type: string
+          minLength: 1
+          maxLength: 16384
+          pattern: '\S'
+          description: Native Google ID token; verified against the configured Web client ID
     AuthResponse:
       type: object
       required: [token, user]
@@ -603,22 +678,28 @@ components:
           type: string
           format: date-time
     ConversationItem:
-      description: The item a conversation is about, as a short summary of its listing
+      description: The item a conversation is about, as a short summary of its listing. The fields match `Listing`.
       type: object
-      required: [id, itemName, listingType, buildingName]
+      required: [id, title, listingType, building]
       properties:
         id:
           type: integer
           format: int64
-        itemName:
+        title:
           type: string
           examples: [Grey tabby cat]
         listingType:
-          type: string
-          enum: [LOST, FOUND]
-        buildingName:
-          type: [string, "null"]
-          examples: [Library]
+          $ref: "#/components/schemas/ListingType"
+        building:
+          type: object
+          required: [id, name]
+          properties:
+            id:
+              type: integer
+              format: int64
+            name:
+              type: string
+              examples: [Library]
     Participant:
       description: A person in a conversation. Only what the other person needs to see.
       type: object

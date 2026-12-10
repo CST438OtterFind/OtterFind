@@ -4,7 +4,8 @@ import { Link } from "expo-router";
 import { HomeScreen } from "@/features/listings/HomeScreen";
 import { ApiError, getTestAccountToken } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import { useGitHubLogin } from "@/features/auth/useGitHubLogin";
+import { useGitHubLoginSession } from "@/features/auth/GitHubLoginProvider";
+import { useGoogleLogin } from "@/features/auth/useGoogleLogin";
 import App from "../../../App";
 
 const TEST_ACCOUNT_EMAIL = "e2e-user@example.test";
@@ -19,7 +20,8 @@ export default function Index() {
 
 function SignedOutHome() {
   const { signIn } = useSession();
-  const github = useGitHubLogin();
+  const github = useGitHubLoginSession();
+  const google = useGoogleLogin();
   const [error, setError] = useState<string | null>(null);
 
   // Standing in for sign-in until #8 lands. Only appears with EXPO_PUBLIC_TEST_ACCOUNT=true.
@@ -37,9 +39,13 @@ function SignedOutHome() {
       <View style={styles.app}>
         <App
           onGitHubSignIn={() => void github.signInWithGitHub()}
-          githubReady={github.ready}
+          githubReady={github.ready && !google.busy}
           githubBusy={github.busy}
           githubError={github.error}
+          onGoogleSignIn={() => void google.signInWithGoogle()}
+          googleReady={google.ready && !github.busy}
+          googleBusy={google.busy}
+          googleError={google.error}
         />
       </View>
       <View style={styles.bar}>
