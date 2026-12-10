@@ -33,13 +33,14 @@ test.beforeEach(async ({ page, request }) => {
 test("a reply shows up in an open conversation without a reload", async ({ page, request }) => {
   await page.goto("/messages");
   await page.getByRole("button", { name: new RegExp(KEYS) }).click();
-  await expect(page.getByText(/Yes, a blue tag/)).toBeVisible();
+  // The inbox stays mounted behind the conversation, so take the newest match.
+  await expect(page.getByText(/Yes, a blue tag/).last()).toBeVisible();
 
   const text = uniqueText("Still at the front desk");
   await replyAsOtherOtter(request, text);
 
   // The open conversation checks every 4 seconds.
-  await expect(page.getByText(text)).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(text).last()).toBeVisible({ timeout: 10_000 });
 });
 
 test("a reply shows up in the open inbox without a reload", async ({ page, request }) => {
