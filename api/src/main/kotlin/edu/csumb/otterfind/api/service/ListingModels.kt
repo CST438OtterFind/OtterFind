@@ -40,6 +40,7 @@ data class ListingResponse(
     val lastSeenAt: Instant,
     val createdAt: Instant,
     val mine: Boolean,
+    val postedBy: String,
 )
 
 /** The part of a building that a listing shows. */
@@ -70,4 +71,5 @@ fun ListingRow.toResponse(viewerId: Long) = ListingResponse(
     lastSeenAt = lastSeenAt,
     createdAt = createdAt,
     mine = ownerId == viewerId,
+    postedBy = ownerName,
 )

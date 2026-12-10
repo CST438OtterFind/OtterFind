@@ -42,6 +42,10 @@ test("GitHub popup returns to auth, exchanges the matching PKCE verifier and sig
     });
   });
 
+  await context.route("**/api/users/me", (route) => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" },
+    json: { id: 1, email: "otter@example.test", displayName: "Otter", role: "USER" },
+  }));
   await context.route("**/api/items", async (route) => {
     if (route.request().method() === "OPTIONS") {
       await route.fulfill({

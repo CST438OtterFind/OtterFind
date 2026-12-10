@@ -49,6 +49,13 @@ export default function App({
         {googleError ? <Text role="alert" style={styles.error}>{googleError}</Text> : null}
         <Text style={styles.note}>Sign in to browse and report campus finds.</Text>
 
+        {/* Demo-only screens. Shown in local and test builds, never on the deployed site. */}
+        {process.env.EXPO_PUBLIC_TEST_ACCOUNT === 'true' ? (
+          <View style={styles.testButtons}>
+            <SignInButton label="Test Item Details" onPress={() => setCurrentScreen('item-details')} />
+            <SignInButton label="Test Report an Item" onPress={() => setCurrentScreen('report-item')} />
+          </View>
+        ) : null}
       </View>
     </View>
   );
@@ -109,5 +116,5 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonLabel: { color: '#1C2A22', fontSize: 15, fontWeight: '600' },
   error: { color: '#8A0B20', fontSize: 14, lineHeight: 20, marginTop: 14, textAlign: 'center' },
-  note: { color: '#77837B', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
+  note: { color: '#56645C', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
 });

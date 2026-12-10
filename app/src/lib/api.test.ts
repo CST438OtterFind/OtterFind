@@ -2,6 +2,7 @@ import {
   ApiError,
   apiBaseUrl,
   createListing,
+  deleteAccount,
   deleteListing,
   exchangeGitHubCode,
   exchangeGoogleCode,
@@ -10,6 +11,7 @@ import {
   getConversation,
   getListing,
   getListings,
+  getProfile,
   getTestAccountToken,
   listConversations,
   listMessages,
@@ -17,6 +19,7 @@ import {
   sendMessage,
   setSessionExpiredHandler,
   startConversation,
+  updateDisplayName,
 } from "./api";
 import { tokenStore } from "./tokenStore";
 
@@ -331,4 +334,36 @@ it("native Google verification sends only the ID token and no previous app JWT",
   expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/auth/google"), expect.objectContaining({
     method: "POST", body: JSON.stringify({ idToken: "google-id-token" }), headers: { "Content-Type": "application/json" },
   }));
+});
+
+describe("the account routes", () => {
+  const sent = () => fetchMock.mock.calls[0] as [string, { method: string; headers: Record<string, string>; body?: string }];
+
+  it("reads the signed-in user's account with the token", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, { id: 1, email: null, displayName: "Test Otter", role: "USER" }));
+
+    await expect(getProfile()).resolves.toMatchObject({ displayName: "Test Otter" });
+
+    const [url, options] = sent();
+    expect(url).toMatch(/\/api\/users\/me$/);
+    expect(options.headers.Authorization).toBe("Bearer the-token");
+  });
+
+  it("changes the name with a PATCH", async () => {
+    fetchMock.mockResolvedValue(respondWith(200, { displayName: "New name" }));
+
+    await updateDisplayName("New name");
+
+    const [, options] = sent();
+    expect(options.method).toBe("PATCH");
+    expect(JSON.parse(options.body!)).toEqual({ displayName: "New name" });
+  });
+
+  it("deletes the account, which answers with no body", async () => {
+    fetchMock.mockResolvedValue(respondWith(204, null));
+
+    await expect(deleteAccount()).resolves.toBeUndefined();
+
+    expect(sent()[1].method).toBe("DELETE");
+  });
 });

@@ -36,6 +36,10 @@ async function mockGoogle(context: BrowserContext, conflict = false) {
       : { token: "google-app-token", user: { id: 2, email: "student@example.test", displayName: "Student", role: "USER" } },
     });
   });
+  await context.route("**/api/users/me", (route) => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" },
+    json: { id: 2, email: "student@example.test", displayName: "Student", role: "USER" },
+  }));
   await context.route("**/api/items", async (route) => route.fulfill({
     headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" }, json: [],
   }));

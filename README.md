@@ -1,5 +1,15 @@
 # OtterFind
 
+Lost and found for the CSUMB campus: post what you lost or found, pin where, and message the person who posted it.
+
+**Live:** [web app](https://otterfind-web.onrender.com) · [API docs](https://otterfind.onrender.com/swagger-ui/index.html)
+(the free hosting sleeps, so the first load can take a few minutes).
+
+**Docs:** [PRD](docs/prd.md) · [architecture](docs/architecture.md) · [security](docs/security.md) ·
+[runbook](docs/runbook.md) · [demo script](docs/demo.md)
+
+**Running it locally?** Start at [Before you start](#before-you-start).
+
 ## GitHub sign-in on web
 
 Register a GitHub **OAuth App** with homepage `http://localhost:8081` and callback
@@ -73,6 +83,7 @@ and `EXPO_PUBLIC_API_URL` at web build time.
 
 Register a Google **Android** OAuth client in the same Google Cloud project as the Web client,
 using package `edu.csumb.otterfind` and the SHA-1 of the certificate signing the installed build.
+After the first `npm run android`, `cd android && ./gradlew signingReport` prints it (the `debug` variant of `app`).
 The native library uses the existing `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` as its backend audience;
 it must match `GOOGLE_WEB_CLIENT_ID` on the API. The Android client ID and a client secret are not
 passed to the native library.
@@ -149,7 +160,7 @@ database too.
 
 ## Try it with the test account
 
-Listings need a signed-in user. Until sign-in is built, a local stack can use a seeded test account:
+Listings need a signed-in user. Without OAuth apps of your own, a local stack can use a seeded test account:
 
 ```sh
 cp .env.example .env     # first time only, then set APP_JWT_SECRET_BASE64 as the file says
@@ -196,6 +207,7 @@ Google and GitHub sign-in are connected on web; GitHub also works in the Android
 Google Android sign-in uses the native Google library. **View campus map** opens the map,
 and once you're signed in, **Messages** in the header opens your conversations. To start one, open a listing
 someone else posted and choose **Message**. With the test account, the inbox already has one conversation.
+Replies show up on their own: an open conversation checks every 4 seconds, and the inbox every 15.
 
 ### Android
 
@@ -247,3 +259,32 @@ The build creates an `android/` folder. Git ignores it, so don't commit it; it's
 **On a physical phone,** turn on USB debugging, plug the phone in, and run
 `npx expo run:android --device`. On the emulator the app reaches the API on your computer by itself. On a
 physical phone, set `EXPO_PUBLIC_API_URL` in `.env` to your computer's LAN address, as `.env.example` explains.
+
+## Editors, Linux and Windows
+
+**Editor.** None is required for the API or the web app. Android Studio is needed only to build the Android app (it
+provides the SDK and emulator). IntelliJ IDEA works for the API: open `api/` as a Gradle project and set the
+Gradle JVM to 25. No extra plugins are needed.
+
+**Linux.** There's no interpreter to pick in an IDE; the project needs Node.js 22, JDK 25 and Docker Engine with the
+Compose plugin. Check them with:
+
+```sh
+node --version                         # v22
+docker compose version                 # 2.24 or newer, without sudo
+cd api && ./gradlew -q javaToolchains  # the list includes a JDK 25
+```
+
+For Android, also install JDK 17 and Android Studio, enable KVM for the emulator, and set
+`ANDROID_HOME=$HOME/Android/Sdk`. On Debian or Ubuntu, `npx playwright install --with-deps chromium` also installs
+the browser's system libraries.
+
+**Windows.** CI runs on Linux only, so Windows is best effort. Run Docker Desktop, use `copy` for `cp` and
+`.\gradlew.bat` for `./gradlew`, and run `openssl` in Git Bash. Where these steps set a variable in front of a
+command, PowerShell needs it on its own first:
+
+```powershell
+$env:EXPO_PUBLIC_TEST_ACCOUNT = "true"; npm run web
+```
+
+For Android, `ANDROID_HOME` is usually `%LOCALAPPDATA%\Android\Sdk`.

@@ -2,6 +2,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "
 import { Link, router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
+import { useProfile } from "@/features/account/useProfile";
 import { describeAge } from "./age";
 import { describeLocation, LISTING_TYPE_LABELS } from "./labels";
 import { useListings } from "./useListings";
@@ -11,6 +12,7 @@ import { useNow } from "./useNow";
 export function HomeScreen() {
   const { listings, status, errorMessage, retry } = useListings();
   const { signOut } = useSession();
+  const { profile } = useProfile();
   const now = useNow();
   const insets = useSafeAreaInsets();
 
@@ -35,6 +37,10 @@ export function HomeScreen() {
 
       <Pressable accessibilityRole="button" onPress={() => router.push("/items/report")} style={styles.reportButton}>
         <Text style={styles.reportButtonText}>Report an Item</Text>
+        </Pressable>
+      
+      <Pressable accessibilityRole="link" onPress={() => router.push("/account")} style={styles.account}>
+        <Text style={styles.accountText}>{profile ? `Signed in as ${profile.displayName} · Account` : "My account"}</Text>
       </Pressable>
 
       {status === "loading" || status === "slow" ? (
@@ -84,6 +90,8 @@ const styles = StyleSheet.create({
   title: { color: "#FFFFFF", fontSize: 20, fontWeight: "700" },
   headerActions: { flexDirection: "row", gap: 16 },
   headerLink: { color: "#FFFFFF", fontSize: 14, fontWeight: "600" },
+  account: { borderBottomColor: "#E3E8EE", borderBottomWidth: 1, paddingHorizontal: 16, paddingVertical: 10 },
+  accountText: { color: "#112E51", fontSize: 14, fontWeight: "600" },
   state: { gap: 8, padding: 16 },
   stateText: { color: "#3C4A57", fontSize: 14, padding: 16 },
   error: { backgroundColor: "#FBE9EC", borderRadius: 8, color: "#8A0B20", fontSize: 14, padding: 10 },

@@ -206,4 +206,123 @@ describe("useConversation", () => {
 
     expect(result.current.conversation?.id).toBe(8);
   });
+
+  describe("poll", () => {
+    const reply: Message = { ...first, id: 3, text: "By the front steps, around noon." };
+
+    it("does nothing until the first load has worked", async () => {
+      const api = fakeApi();
+      const { result } = await renderHook(() => useConversation(7, api));
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(api.list).not.toHaveBeenCalled();
+      expect(result.current.status).toBe("loading");
+    });
+
+    it("adds the other person's new messages, checking only the messages", async () => {
+      const api = fakeApi();
+      const { result } = await loaded(api);
+      jest.mocked(api.list).mockResolvedValueOnce([first, reply]);
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(result.current.messages).toEqual([first, reply]);
+      expect(api.get).toHaveBeenCalledTimes(1);
+      expect(api.list).toHaveBeenCalledTimes(2);
+    });
+
+    it("leaves the messages alone when nothing is new, so the list doesn't redraw", async () => {
+      const api = fakeApi();
+      const { result } = await loaded(api);
+      const before = result.current.messages;
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(result.current.messages).toBe(before);
+    });
+
+    it("keeps the screen as it is when a check fails", async () => {
+      const api = fakeApi();
+      const { result } = await loaded(api);
+      jest.mocked(api.list).mockRejectedValueOnce(new ApiError("Can't reach the server.", null));
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(result.current.status).toBe("ready");
+      expect(result.current.errorMessage).toBeNull();
+      expect(result.current.messages).toEqual([first]);
+    });
+
+    it("throws away a check that started before a message was sent", async () => {
+      let finishCheck: (messages: Message[]) => void = () => {};
+      const api = fakeApi();
+      const { result } = await loaded(api);
+      jest.mocked(api.list).mockImplementationOnce(
+        () =>
+          new Promise<Message[]>((resolve) => {
+            finishCheck = resolve;
+          }),
+      );
+
+      let check: Promise<void> = Promise.resolve();
+      await act(async () => {
+        check = result.current.poll();
+      });
+      await act(async () => {
+        await result.current.send("Thanks, on my way.");
+      });
+      await act(async () => {
+        finishCheck([first]);
+        await check;
+      });
+
+      expect(result.current.messages.map((message) => message.text)).toEqual([first.text, "Thanks, on my way."]);
+    });
+
+    it("recovers from an earlier failed load once a check works", async () => {
+      const api = fakeApi();
+      const { result } = await loaded(api);
+      jest.mocked(api.get).mockRejectedValueOnce(new Error("TypeError"));
+      await act(async () => {
+        await result.current.load();
+      });
+      expect(result.current.status).toBe("error");
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(result.current.status).toBe("ready");
+      expect(result.current.errorMessage).toBeNull();
+    });
+
+    it("ignores a check that finishes after the screen closed", async () => {
+      let finishCheck: (messages: Message[]) => void = () => {};
+      const api = fakeApi();
+      const hook = await loaded(api);
+      jest.mocked(api.list).mockImplementationOnce(
+        () =>
+          new Promise<Message[]>((resolve) => {
+            finishCheck = resolve;
+          }),
+      );
+
+      await act(async () => {
+        void hook.result.current.poll();
+      });
+      await act(async () => hook.unmount());
+      await act(async () => finishCheck([first, reply]));
+
+      expect(hook.result.current.messages).toEqual([first]);
+    });
+  });
 });

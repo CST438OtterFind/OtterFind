@@ -18,8 +18,6 @@
 
 ## 2. Problem
 
-Two sentences: what the user struggles with today, and why existing options fall short.
-
 `With the bustle of school life, it's not unheard of to leave
 something behind in a classroom by accident. 
 Currently, there are very limited options for a "lost and found" system,
@@ -181,6 +179,35 @@ flowchart TB
 
 | Database: Supabase |
 
+## 7. Planned versus shipped
+
+As of 2026-12-09, one line per acceptance criterion in section 5. "Met" means the code is on `main` and, where a
+test is linked, that test passed in CI.
+
+| Story | Criterion | Result | Evidence or gap | Issues |
+|---|---|---|---|---|
+| PRD-1 | Sign in with Google or GitHub and land on the feed with my name shown | Met | Sign-in works on web in [Playwright](../app/e2e/github-auth.spec.ts) with the provider stubbed; the feed shows your name ([test](../app/e2e/account.spec.ts)). Android sign-in hasn't been checked with real accounts | [#8](https://github.com/CST438OtterFind/OtterFind/issues/8), [#33](https://github.com/CST438OtterFind/OtterFind/issues/33), [#63](https://github.com/CST438OtterFind/OtterFind/issues/63) |
+| PRD-1 | Change my display name | Met | The new name shows on the feed and on your posts. [Playwright](../app/e2e/account.spec.ts), [API test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/UserApiTest.kt) | [#8](https://github.com/CST438OtterFind/OtterFind/issues/8) |
+| PRD-1 | Delete my account and my posts | Met | Removes listings, conversations and messages. [API test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/UserApiTest.kt) | [#8](https://github.com/CST438OtterFind/OtterFind/issues/8) |
+| PRD-2 | See reported lost items and open their details | Met | [Playwright](../app/e2e/listings.spec.ts) | [#51](https://github.com/CST438OtterFind/OtterFind/issues/51), [#62](https://github.com/CST438OtterFind/OtterFind/issues/62) |
+| PRD-3 | Report a found item and have others see it | Met | The post form has no description field | [#38](https://github.com/CST438OtterFind/OtterFind/issues/38), [#18](https://github.com/CST438OtterFind/OtterFind/issues/18) |
+| PRD-4 | Post a lost item with building, floor, pin and last-seen time | **Partly met** | The form has no last-seen time; the API records the time of posting | [#18](https://github.com/CST438OtterFind/OtterFind/issues/18), [#38](https://github.com/CST438OtterFind/OtterFind/issues/38) |
+| PRD-4 | A short title or no building shows which field is wrong | Met | [Playwright](../app/e2e/listings.spec.ts) | [#18](https://github.com/CST438OtterFind/OtterFind/issues/18) |
+| PRD-5 | "Show on map" centers on the pin with building and last-seen time | Met | [Playwright](../app/e2e/listings.spec.ts) | [#18](https://github.com/CST438OtterFind/OtterFind/issues/18) |
+| PRD-5 | An item with no pin shows its building only | Met | [Playwright](../app/e2e/listings.spec.ts) | [#18](https://github.com/CST438OtterFind/OtterFind/issues/18) |
+| PRD-6 | A message appears in both inboxes with the post linked | Met | [API test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/MessagingApiTest.kt) | [#40](https://github.com/CST438OtterFind/OtterFind/issues/40), [#67](https://github.com/CST438OtterFind/OtterFind/issues/67) |
+| PRD-6 | The owner's reply is seen in the same conversation | Met | [API test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/MessagingApiTest.kt) | [#67](https://github.com/CST438OtterFind/OtterFind/issues/67) |
+| PRD-6 | No "Message" button on my own post | Met | [`ListingScreen.tsx`](../app/src/features/listings/ListingScreen.tsx) | [#34](https://github.com/CST438OtterFind/OtterFind/issues/34) |
+| PRD-7 | Add a sighting that the owner sees on the post | **Not met** | Not built | no issue |
+| PRD-7 | A sighting with no building shows which field is wrong | **Not met** | Not built | no issue |
+| PRD-8 | "East Campus" moves the map and lists its places | Met | [Playwright](../app/e2e/map.spec.ts) | [#61](https://github.com/CST438OtterFind/OtterFind/issues/61) |
+| PRD-8 | Save a pin in East Campus and see it on the home page | Met | [Playwright](../app/e2e/listings.spec.ts) | [#61](https://github.com/CST438OtterFind/OtterFind/issues/61) |
+| PRD-8 | A tap with no marker is named after the nearest place | Met | [Playwright](../app/e2e/map.spec.ts) | [#61](https://github.com/CST438OtterFind/OtterFind/issues/61) |
+| PRD-8 | A tap off campus is refused | Met | [Playwright](../app/e2e/map.spec.ts) | [#61](https://github.com/CST438OtterFind/OtterFind/issues/61) |
+
+**The vertical slice is not complete:** posting works, but the second half (PRD-7, a sighting from a second user)
+isn't built. Messaging (PRD-6) is how a second user reaches the owner today.
+
 ### Change log
 
 | Date    | PR  | What changed and why                 |
@@ -191,3 +218,4 @@ flowchart TB
 | `11/2`  | `5` | Tony - updated PRD                   |
 | `11/2`  | `6` | Rian - updated PRD, added ERD, Mermaid Chart|
 | `12/2`  | `58` | Brandon - added PRD-8 (East Campus) as a stretch story |
+| `12/9`  | `57` | Brandon - added the planned versus shipped table |

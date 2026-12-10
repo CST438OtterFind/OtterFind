@@ -62,7 +62,7 @@ See [the auth sequence](auth-sequence.md) for the complete flow.
 The same checks CI runs, so a clean checkout reaches a test run with no extra setup.
 
 ```bash
-# API: compiles, lints, and runs the tests on in-memory H2 (migrations V1..V5 included)
+# API: compiles, lints and tests. Needs Docker, because the API tests start Postgres with Testcontainers
 cd api && ./gradlew check
 
 # App: from the repo root
@@ -127,7 +127,7 @@ service's **Environment** page, because later Blueprint syncs ignore `sync: fals
 |---|---|
 | `DATABASE_URL`, `DATABASE_USER`, `DATABASE_PASSWORD` | From step 1 |
 | `APP_JWT_SECRET_BASE64` | A new `openssl rand -base64 32`, not your local one |
-| `APP_JWT_ISSUER` | The service's URL, such as `https://otterfind-api.onrender.com` |
+| `APP_JWT_ISSUER` | The service's URL, such as `https://otterfind.onrender.com` |
 | `APP_CORS_ORIGINS` | The web client's URL. Until that exists, browsers are refused, but the API still runs |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The web GitHub OAuth App |
 | `GITHUB_ANDROID_CLIENT_ID`, `GITHUB_ANDROID_CLIENT_SECRET` | The separate Android GitHub OAuth App |
@@ -151,6 +151,99 @@ secret named `RENDER_DEPLOY_HOOK_URL`. Treat it like a password: anyone who has 
 
 Push a version tag. `release.yml` publishes the image as both that tag and `latest`, then asks Render to deploy
 that tag. Render never redeploys on its own when an image changes.
+
+The deploy step only runs if the `RENDER_DEPLOY_HOOK_URL` secret is set. As of 2026-12-09 it isn't, so a release
+publishes the image and **production has to be deployed by hand** (next section). Check the release run: a notice
+saying "published but not deployed" means nothing changed on Render.
+
+| What | Where |
+|---|---|
+| API | https://otterfind.onrender.com |
+| Web client | https://otterfind-web.onrender.com (its build settings are only in the Render dashboard) |
+
+## Deploy by hand
+
+In the Render dashboard, open the API service and look at **Settings**.
+
+- **It shows an image URL:** change the image tag to the release, such as
+  `ghcr.io/cst438otterfind/otterfind-api:v1.0.0`, and choose **Manual Deploy**.
+- **It shows a repository and branch:** choose **Manual Deploy > Deploy a specific commit** and give the
+  release's commit.
+
+Then wait for `/actuator/health` to answer `UP`.
+
+## Roll back
+
+1. In the Render service, open **Events**, find the last good deploy and choose **Rollback**.
+2. Check `curl https://otterfind.onrender.com/actuator/health`.
+3. To go forward again, deploy the newer release as in **Deploy by hand**.
+
+A rollback changes the code, not the database. Flyway migrations only go forward. By default Flyway lets an older
+build start against a newer schema, but the old code still has to work with it, so read the migrations added since
+that release (`api/src/main/resources/db/migration/`) before rolling back past one. To undo a schema change, write
+a new migration.
+
+## Rotate a secret
+
+Change the value at its source, put the new one in the service's **Environment** page in Render, redeploy, check
+health, then revoke the old one. Never commit a secret, even to remove it later.
+
+| Secret | Make a new one | Effect |
+|---|---|---|
+| `APP_JWT_SECRET_BASE64` | `openssl rand -base64 32` | Everyone is signed out and signs in again |
+| `DATABASE_PASSWORD` | Supabase: reset the database password | The API can't connect until Render has the new value |
+| `GITHUB_CLIENT_SECRET`, `GITHUB_ANDROID_CLIENT_SECRET` | The GitHub OAuth App: generate a new client secret | Sign-in fails until Render has it; delete the old one after |
+| `GOOGLE_WEB_CLIENT_SECRET` | Google Cloud: the Web client's credentials page | Same as GitHub |
+| `R2_SECRET_ACCESS_KEY` | Cloudflare R2: a new API token | None yet; the API doesn't read R2 |
+| `RENDER_DEPLOY_HOOK_URL` | Render: regenerate the deploy hook | Update the GitHub Actions secret |
+
+If a secret was committed, rotate it first. Removing it from Git history doesn't make it safe again.
+
+## Logs and health
+
+- **Production:** the Render service's **Logs** page.
+- **Local:** `docker compose logs -f api`.
+- **Healthy:** `GET /actuator/health` answers 200 with `{"groups":["liveness","readiness"],"status":"UP"}`.
+
+The logs show startup, Flyway migrations, errors with stack traces, and one line per request:
+
+```
+requestId=6159cae3-5901-4e9c-882a-75bb9d70d8be method=GET path=/api/items status=200 ms=17
+```
+
+The same ID comes back in the `X-Request-Id` response header, so to find your own request, run
+`curl -i https://otterfind.onrender.com/actuator/health`, copy the header and search the logs for it.
+
+## Grant or revoke admin
+
+An admin can delete anyone's listing. In Supabase's **SQL Editor**:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'person@example.com';  -- grant
+UPDATE users SET role = 'USER'  WHERE email = 'person@example.com';  -- revoke
+```
+
+It takes effect on the next request; nobody has to sign in again. To show the 403, revoke the role, then delete
+someone else's listing (in the web app, copy `app_jwt` from the browser's local storage):
+
+```sh
+curl -i -X DELETE -H "Authorization: Bearer $TOKEN" https://otterfind.onrender.com/api/items/<id>
+```
+
+## Database unreachable
+
+**What users see** (from reading the code, not rehearsed): pages that load data show a server error with
+**Try again**. If the database is down when the API starts, Flyway fails and the API doesn't start at all.
+
+1. `curl -i https://otterfind.onrender.com/actuator/health`. A 503 with `"status":"DOWN"` means the API is up but
+   can't reach something it needs.
+2. In Supabase, check whether the project is paused (free projects pause after a week idle) and restore it.
+3. In Render **Logs**, look for `HikariPool`, `org.postgresql` or `Flyway` errors.
+4. Check `DATABASE_URL`, `DATABASE_USER` and `DATABASE_PASSWORD` in Render. The URL must be the **session
+   pooler** (see First-time setup). A rotated password is a common cause.
+5. "Too many connections": the API keeps at most 5, and the pooler allows 15 per role, so look for another
+   client using the same role.
+6. Restart or redeploy the service, then repeat step 1.
 
 ## Free plan limits
 

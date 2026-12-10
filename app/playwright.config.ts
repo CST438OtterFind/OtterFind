@@ -20,6 +20,8 @@ export default defineConfig({
     cwd: "..",
     // Browser tests intercept providers, so CI uses dummy public IDs without provider secrets.
     env: {
+      // Shows the test account link and the team's demo-only screens, which one test opens.
+      EXPO_PUBLIC_TEST_ACCOUNT: "true",
       EXPO_PUBLIC_GITHUB_CLIENT_ID: process.env.EXPO_PUBLIC_GITHUB_CLIENT_ID || "playwright-github-client",
       EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || "playwright-google-client",
     },

@@ -78,4 +78,7 @@ The Playwright tests cover the web client. They don't run on Android, so check A
   subject is the user's ID. Then remove the "Use test account" button from `src/app/index.tsx`.
 - **Messaging needs sign-in.** The messaging pages show a sign-in prompt when nobody is signed in. The API decides
   who's in a conversation, and answers 404 for one that isn't yours, so the app shows that message as it is.
+- **Messages update by polling, not push.** While a conversation or the inbox is on screen, `usePolling`
+  (`src/lib/usePolling.ts`) checks the API every 4 or 15 seconds, and stops while the app or tab is hidden. The
+  intervals are `THREAD_POLL_MS` and `INBOX_POLL_MS`. Instant delivery would need WebSockets or server-sent events.
 - **Credit:** the map data is © OpenStreetMap contributors, and that credit must stay visible.

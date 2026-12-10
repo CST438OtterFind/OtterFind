@@ -2,11 +2,11 @@
 
 [Back to the Project 03 guide](../README.md#design-and-documentation)
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-11-09
 **Deciders:** Brandon Calvario (@bcalvario-csumb)
 **Supersedes:** none
-**Related PR(s):** the PR that closes #18
+**Related PR(s):** [#44](https://github.com/CST438OtterFind/OtterFind/pull/44), which closed #18
 
 ---
 
