@@ -26,6 +26,10 @@ async function replyAsOtherOtter(request: APIRequestContext, text: string) {
 
 const uniqueText = (words: string) => `${words} ${Date.now()}-${Math.floor(Math.random() * 1000)}`;
 
+// Both tests write to the same seeded conversation, and the inbox previews only its newest message, so
+// running them at once would let one test's reply hide the other's.
+test.describe.configure({ mode: "serial" });
+
 test.beforeEach(async ({ page, request }) => {
   await signInAs(page, request);
 });
