@@ -93,6 +93,21 @@ class MessagingApiTest {
     private fun send(user: Long, conversationId: Long, text: Any?): Response =
         signedInAs(user).contentType("application/json").body(mapOf("text" to text)).post("/api/conversations/$conversationId/messages")
 
+    private fun sentId(user: Long, conversationId: Long, text: String): Long =
+        send(user, conversationId, text).then().statusCode(201).extract().jsonPath().getLong("id")
+
+    private fun markRead(user: Long, conversationId: Long, messageId: Any?): Response =
+        signedInAs(user).contentType("application/json").body(mapOf("lastReadMessageId" to messageId))
+            .put("/api/conversations/$conversationId/read")
+
+    private fun unreadBadge(user: Long): Int =
+        signedInAs(user).get("/api/conversations/unread-count").then().statusCode(200).extract().jsonPath().getInt("count")
+
+    private fun inboxUnread(user: Long): Int =
+        signedInAs(user).get("/api/conversations").then().statusCode(200).extract().jsonPath().getInt("[0].unreadCount")
+
+    private fun readCount(): Int = jdbc.queryForObject("SELECT COUNT(*) FROM conversation_reads", Int::class.java)!!
+
     private fun messageCount(): Int = jdbc.queryForObject("SELECT COUNT(*) FROM messages", Int::class.java)!!
 
     private fun conversationCount(): Int = jdbc.queryForObject("SELECT COUNT(*) FROM conversations", Int::class.java)!!
@@ -110,6 +125,8 @@ class MessagingApiTest {
         assertEquals(401, anonymous().get("/api/conversations/1").statusCode())
         assertEquals(401, anonymous().get("/api/conversations/1/messages").statusCode())
         assertEquals(401, anonymous().body(mapOf("text" to "Hi")).post("/api/conversations/1/messages").statusCode())
+        assertEquals(401, anonymous().get("/api/conversations/unread-count").statusCode())
+        assertEquals(401, anonymous().body(mapOf("lastReadMessageId" to 1)).put("/api/conversations/1/read").statusCode())
     }
 
     @Test
@@ -267,6 +284,76 @@ class MessagingApiTest {
         startedId(carol)
         jdbc.update("DELETE FROM users WHERE id = ?", bob)
         assertEquals(0, conversationCount())
+    }
+
+    @Test
+    fun `the other person's messages are unread until marked read, and the badge counts conversations`() {
+        val id = startedId()
+        sentId(bob, id, "Is there a blue tag?")
+        val newest = sentId(bob, id, "They're at the front desk.")
+        val other = startedId(carol)
+        sentId(bob, other, "Hi Carol")
+
+        assertEquals(2, inboxUnread(alice))
+        assertEquals(2, signedInAs(alice).get("/api/conversations/$id").jsonPath().getInt("unreadCount"))
+        assertEquals(1, unreadBadge(alice))
+        assertEquals(0, unreadBadge(bob))
+
+        assertEquals(204, markRead(alice, id, newest).statusCode())
+
+        assertEquals(0, inboxUnread(alice))
+        assertEquals(0, unreadBadge(alice))
+        assertEquals(1, unreadBadge(carol))
+    }
+
+    @Test
+    fun `the read point never moves back, and replying marks your own side read`() {
+        val id = startedId()
+        val older = sentId(bob, id, "Is there a blue tag?")
+        val newer = sentId(bob, id, "They're at the front desk.")
+
+        markRead(alice, id, newer).then().statusCode(204)
+        markRead(alice, id, older).then().statusCode(204)
+        assertEquals(0, inboxUnread(alice))
+
+        sentId(alice, id, "On my way.")
+        assertEquals(0, inboxUnread(alice))
+        assertEquals(1, inboxUnread(bob))
+        assertEquals(1, unreadBadge(bob))
+    }
+
+    @Test
+    fun `marking read needs a message from this conversation, beside its field`() {
+        val id = startedId()
+        val elsewhere = sentId(bob, startedId(carol), "Hi Carol")
+
+        for (messageId in listOf(null, elsewhere, 999_999L)) {
+            val response = markRead(alice, id, messageId)
+            assertProblem(response, 400)
+            assertEquals(listOf("lastReadMessageId"), response.jsonPath().getList<String>("errors.field"))
+        }
+        assertEquals(1, readCount())
+    }
+
+    @Test
+    fun `ownership - a stranger can't mark someone else's conversation read`() {
+        val id = startedId()
+        val sent = sentId(bob, id, "Is there a blue tag?")
+
+        assertProblem(markRead(carol, id, sent), 404)
+        assertEquals(0, unreadBadge(carol))
+        assertEquals(1, unreadBadge(alice))
+    }
+
+    @Test
+    fun `deleting the conversation deletes its read points`() {
+        val id = startedId()
+        sentId(alice, id, "Are these my keys?")
+        assertEquals(1, readCount())
+
+        signedInAs(bob).delete("/api/items/$itemId").then().statusCode(204)
+
+        assertEquals(0, readCount())
     }
 
     @Test

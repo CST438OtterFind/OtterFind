@@ -65,6 +65,23 @@ private const val SELECT_ROWS = """
     )
 """
 
+/** How many unread messages one conversation has for a user. Only conversations with some appear. */
+data class UnreadCountRow(
+    val conversationId: Long,
+    val unread: Long,
+)
+
+/**
+ * Joins conversation `c` to the messages that are unread for `:userId`: sent by the other person, with an ID
+ * above the user's read point in `conversation_reads` (made by `V8__conversation_reads.sql`), or any such
+ * message if the user has no read point yet. Ends with a WHERE, so callers add conditions with AND.
+ */
+private const val UNREAD_MESSAGES = """
+    JOIN messages m ON m.conversation_id = c.id AND m.sender_id <> :userId
+    LEFT JOIN conversation_reads cr ON cr.conversation_id = c.id AND cr.user_id = :userId
+    WHERE m.id > COALESCE(cr.last_read_message_id, 0)
+"""
+
 /** Reads and writes conversations in Postgres. */
 interface ConversationRepository : ListCrudRepository<Conversation, Long> {
     /** Every conversation [userId] is in, as the person asking or as the poster, most recent activity first. */
@@ -92,10 +109,51 @@ interface ConversationRepository : ListCrudRepository<Conversation, Long> {
            ON CONFLICT DO NOTHING RETURNING id""",
     )
     fun insertIfAbsent(itemListingId: Long, requesterId: Long, createdAt: Instant): Long?
+
+    /** Unread counts for every conversation [userId] is in that has unread messages. */
+    @Query(
+        """SELECT c.id AS conversation_id, COUNT(*) AS unread
+           FROM conversations c
+           JOIN item_listings l ON l.id = c.item_listing_id
+           $UNREAD_MESSAGES
+             AND (c.requester_id = :userId OR l.owner_id = :userId)
+           GROUP BY c.id""",
+    )
+    fun unreadCountsFor(userId: Long): List<UnreadCountRow>
+
+    /** How many messages in one conversation are unread for [userId]. Callers check that the user is in it. */
+    @Query("SELECT COUNT(*) FROM conversations c $UNREAD_MESSAGES AND c.id = :conversationId")
+    fun unreadCountIn(conversationId: Long, userId: Long): Long
+
+    /** How many of [userId]'s conversations have at least one unread message, for the badge. */
+    @Query(
+        """SELECT COUNT(DISTINCT c.id)
+           FROM conversations c
+           JOIN item_listings l ON l.id = c.item_listing_id
+           $UNREAD_MESSAGES
+             AND (c.requester_id = :userId OR l.owner_id = :userId)""",
+    )
+    fun countConversationsWithUnread(userId: Long): Long
+
+    /**
+     * Moves [userId]'s read point in a conversation up to [messageId]. It never moves back, so an older ID
+     * changes nothing. Returns the read point after the change.
+     */
+    @Query(
+        """INSERT INTO conversation_reads (conversation_id, user_id, last_read_message_id)
+           VALUES (:conversationId, :userId, :messageId)
+           ON CONFLICT (conversation_id, user_id) DO UPDATE
+           SET last_read_message_id = GREATEST(conversation_reads.last_read_message_id, EXCLUDED.last_read_message_id)
+           RETURNING last_read_message_id""",
+    )
+    fun markReadUpTo(conversationId: Long, userId: Long, messageId: Long): Long
 }
 
 /** Reads and writes messages in Postgres. */
 interface MessageRepository : ListCrudRepository<Message, Long> {
     /** A conversation's messages, oldest first. The ID breaks ties between messages sent in the same instant. */
     fun findByConversationIdOrderBySentAtAscIdAsc(conversationId: Long): List<Message>
+
+    /** Whether a message with this ID belongs to this conversation. */
+    fun existsByIdAndConversationId(id: Long, conversationId: Long): Boolean
 }
