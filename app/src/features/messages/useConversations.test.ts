@@ -143,4 +143,118 @@ describe("useConversations", () => {
 
     expect(result.current.conversations).toEqual([]);
   });
+
+  describe("poll", () => {
+    const later: Conversation = {
+      ...conversation,
+      lastMessage: {
+        id: 9,
+        conversationId: 7,
+        senderId: 4,
+        sentByMe: false,
+        text: "Still have it?",
+        sentAt: "2026-11-12T21:00:00Z",
+      },
+      lastActivityAt: "2026-11-12T21:00:00Z",
+    };
+
+    async function loadedInbox() {
+      const { list, requests } = controlledList();
+      const hook = await renderHook(() => useConversations(list));
+      await act(async () => {
+        void hook.result.current.load();
+      });
+      await act(async () => requests[0].resolve([conversation]));
+      return { ...hook, list, requests };
+    }
+
+    it("does nothing until the first load has worked", async () => {
+      const { list } = controlledList();
+      const { result } = await renderHook(() => useConversations(list));
+
+      await act(async () => {
+        await result.current.poll();
+      });
+
+      expect(list).not.toHaveBeenCalled();
+    });
+
+    it("shows a conversation's new message", async () => {
+      const { result, requests } = await loadedInbox();
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[1].resolve([later]));
+
+      expect(result.current.conversations).toEqual([later]);
+      expect(result.current.refreshing).toBe(false);
+    });
+
+    it("leaves the inbox alone when nothing changed, so the list doesn't redraw", async () => {
+      const { result, requests } = await loadedInbox();
+      const before = result.current.conversations;
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[1].resolve([{ ...conversation }]));
+
+      expect(result.current.conversations).toBe(before);
+    });
+
+    it("treats a new conversation as a change", async () => {
+      const { result, requests } = await loadedInbox();
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[1].resolve([{ ...later, id: 8 }, conversation]));
+
+      expect(result.current.conversations.map((item) => item.id)).toEqual([8, 7]);
+    });
+
+    it("keeps the inbox as it is when a check fails", async () => {
+      const { result, requests } = await loadedInbox();
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[1].reject(new ApiError("Can't reach the server.", null)));
+
+      expect(result.current.status).toBe("ready");
+      expect(result.current.errorMessage).toBeNull();
+      expect(result.current.conversations).toEqual([conversation]);
+    });
+
+    it("lets a load that started meanwhile win", async () => {
+      const { result, requests } = await loadedInbox();
+
+      await act(async () => {
+        void result.current.poll();
+        void result.current.refresh();
+      });
+      await act(async () => requests[2].resolve([later]));
+      await act(async () => requests[1].resolve([conversation]));
+
+      expect(result.current.conversations).toEqual([later]);
+    });
+
+    it("recovers from an earlier failed load once a check works", async () => {
+      const { result, requests } = await loadedInbox();
+      await act(async () => {
+        void result.current.load();
+      });
+      await act(async () => requests[1].reject(new Error("TypeError")));
+      expect(result.current.status).toBe("error");
+
+      await act(async () => {
+        void result.current.poll();
+      });
+      await act(async () => requests[2].resolve([later]));
+
+      expect(result.current.status).toBe("ready");
+      expect(result.current.errorMessage).toBeNull();
+    });
+  });
 });

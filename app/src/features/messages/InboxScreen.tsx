@@ -1,15 +1,16 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
+import { usePolling } from "@/lib/usePolling";
 import { colors } from "./colors";
 import { inboxTime, initials, itemSummary, previewText } from "./format";
 import { MessagesHeader } from "./MessagesHeader";
 import { SignInPrompt } from "./SignInPrompt";
 import type { Conversation } from "./types";
-import { useConversations } from "./useConversations";
+import { INBOX_POLL_MS, useConversations } from "./useConversations";
 
 /** The inbox (PRD-6): the signed-in user's conversations, most recent first. */
 export function InboxScreen() {
@@ -17,14 +18,19 @@ export function InboxScreen() {
   const insets = useSafeAreaInsets();
   const now = useNow();
   const { status: session } = useSession();
-  const { conversations, status, errorMessage, refreshing, load, refresh } = useConversations();
+  const { conversations, status, errorMessage, refreshing, load, refresh, poll } = useConversations();
+  const [focused, setFocused] = useState(false);
 
   // Loads again each time the inbox comes back into view, so a message you just sent shows here.
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       if (session === "signedIn") void load();
+      return () => setFocused(false);
     }, [load, session]),
   );
+  // Picks up new messages while the inbox is open.
+  usePolling(poll, INBOX_POLL_MS, focused && session === "signedIn");
 
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const nothingYet = conversations.length === 0;
