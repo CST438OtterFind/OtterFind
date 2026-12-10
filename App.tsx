@@ -124,6 +124,6 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.5 },
   buttonLabel: { color: '#1C2A22', fontSize: 15, fontWeight: '600' },
   error: { color: '#8A0B20', fontSize: 14, lineHeight: 20, marginTop: 14, textAlign: 'center' },
-  note: { color: '#77837B', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
+  note: { color: '#56645C', fontSize: 13, lineHeight: 20, marginTop: 20, textAlign: 'center' },
   testButtons: { gap: 12, marginTop: 20 },
 });
