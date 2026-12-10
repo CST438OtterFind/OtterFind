@@ -48,15 +48,14 @@ test("a reply shows up in an open conversation without a reload", async ({ page,
 });
 
 test("a reply shows up in the open inbox without a reload", async ({ page, request }) => {
-  test.slow();
   await page.goto("/messages");
   await expect(page.getByRole("button", { name: new RegExp(KEYS) })).toBeVisible();
 
   const text = uniqueText("Come by before 5");
   await replyAsOtherOtter(request, text);
 
-  // The inbox checks every 15 seconds.
-  await expect(page.getByRole("button", { name: new RegExp(text) })).toBeVisible({ timeout: 25_000 });
+  // The inbox checks every 5 seconds.
+  await expect(page.getByRole("button", { name: new RegExp(text) })).toBeVisible({ timeout: 10_000 });
 });
 
 test("the home page shows unread messages until the conversation is opened", async ({ page, request }) => {
