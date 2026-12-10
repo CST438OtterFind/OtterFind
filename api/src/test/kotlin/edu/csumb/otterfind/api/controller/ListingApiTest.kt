@@ -218,6 +218,87 @@ class ListingApiTest {
         assertEquals(1, listingCount())
     }
 
+    private fun put(user: Long, id: Long, body: Map<String, Any?>): Response =
+        signedInAs(user).contentType("application/json").body(body).put("/api/items/$id")
+
+    private fun titleOf(id: Long): String = jdbc.queryForObject("SELECT item_name FROM item_listings WHERE id = ?", String::class.java, id)!!
+
+    private fun setRole(user: Long, role: String) = jdbc.update("UPDATE users SET role = ? WHERE id = ?", role, user)
+
+    @Test
+    fun `you can replace your own listing`() {
+        val id = postedId(alice)
+
+        val response = put(alice, id, validBody(title = "Orange tabby cat"))
+
+        assertEquals(200, response.statusCode(), response.asString())
+        assertEquals("Orange tabby cat", response.jsonPath().getString("title"))
+        assertEquals("Orange tabby cat", titleOf(id))
+        assertEquals(1, listingCount())
+    }
+
+    @Test
+    fun `ownership - you can't replace someone else's listing, even as an admin`() {
+        val id = postedId(alice)
+        listOf("USER", "ADMIN").forEach { role ->
+            setRole(bob, role)
+            assertEquals(403, put(bob, id, validBody(title = "Taken over")).statusCode())
+        }
+        assertEquals("Grey tabby cat", titleOf(id))
+    }
+
+    @Test
+    fun `replacing with a bad field is a 400 and changes nothing`() {
+        val id = postedId(alice)
+        assertEquals(listOf("title"), invalidFields(put(alice, id, validBody(title = "Cat"))))
+        assertEquals("Grey tabby cat", titleOf(id))
+    }
+
+    @Test
+    fun `replacing an unknown listing is a 404`() {
+        assertEquals(404, put(alice, 999_999, validBody()).statusCode())
+    }
+
+    @Test
+    fun `an admin can delete anyone's listing until the role is revoked`() {
+        val first = postedId(alice)
+        val second = postedId(alice)
+
+        setRole(bob, "ADMIN")
+        assertEquals(204, signedInAs(bob).delete("/api/items/$first").statusCode())
+        setRole(bob, "USER")
+        assertEquals(403, signedInAs(bob).delete("/api/items/$second").statusCode())
+
+        assertEquals(1, listingCount())
+    }
+
+    @Test
+    fun `the list comes in pages, newest first`() {
+        listOf("First item", "Second item", "Third item").forEach { postedId(alice, validBody(title = it)) }
+
+        fun titles(query: String) = signedInAs(alice).get("/api/items$query").then().statusCode(200).extract().jsonPath().getList<String>("title")
+
+        assertEquals(listOf("Third item", "Second item"), titles("?limit=2"))
+        assertEquals(listOf("First item"), titles("?limit=2&offset=2"))
+        assertEquals(3, titles("").size)
+    }
+
+    @Test
+    fun `a limit or offset out of range is a 400`() {
+        assertEquals(listOf("limit"), invalidFields(signedInAs(alice).get("/api/items?limit=0")))
+        assertEquals(listOf("limit"), invalidFields(signedInAs(alice).get("/api/items?limit=201")))
+        assertEquals(listOf("offset"), invalidFields(signedInAs(alice).get("/api/items?offset=-1")))
+        assertEquals(400, signedInAs(alice).get("/api/items?limit=many").statusCode())
+    }
+
+    @Test
+    fun `every response carries a request ID, including a refused one`() {
+        val allowed = signedInAs(alice).get("/api/items").header("X-Request-Id")
+        val refused = given().port(port).get("/api/items").header("X-Request-Id")
+
+        assertTrue(!allowed.isNullOrBlank() && !refused.isNullOrBlank() && allowed != refused)
+    }
+
     @Test
     fun `a token that doesn't name a user is rejected`() {
         assertEquals(401, signedInWith("user-1").get("/api/items").statusCode())
