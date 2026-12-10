@@ -6,7 +6,7 @@ import type { Conversation } from "./types";
 type Status = "loading" | "ready" | "error";
 
 /** How often an open inbox checks for new conversations and messages. */
-export const INBOX_POLL_MS = 15_000;
+export const INBOX_POLL_MS = 5_000;
 
 /**
  * Loads the inbox. The screen calls `load` when it opens and each time it comes back into view,

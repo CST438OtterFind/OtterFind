@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getUnreadCount } from "@/lib/api";
 
 /** How often the home page checks for unread messages while it's open. */
-export const BADGE_POLL_MS = 30_000;
+export const BADGE_POLL_MS = 5_000;
 
 /**
  * How many conversations have unread messages, for the badge on the Messages link. The screen calls
