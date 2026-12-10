@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ApiError, deleteListing, startConversation } from "@/lib/api";
 import { useSession } from "@/lib/session";
+import { useProfile } from "@/features/account/useProfile";
 import type { Pin } from "@/features/map/campus";
 import { CampusMap } from "@/features/map/CampusMap";
 import type { FocusRequest } from "@/features/map/CampusMap.types";
@@ -25,6 +26,7 @@ export function ListingScreen({ id }: { id: number }) {
   const { status: sessionStatus } = useSession();
   const { listing, status, error, retry } = useListing(id);
   const { buildings } = useBuildings();
+  const { profile } = useProfile();
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [messageError, setMessageError] = useState<string | null>(null);
   const [startingConversation, setStartingConversation] = useState(false);
@@ -101,7 +103,10 @@ export function ListingScreen({ id }: { id: number }) {
               {LISTING_TYPE_LABELS[listing.listingType]} · {CATEGORY_LABELS[listing.category]}
             </Text>
             <Text style={styles.detail}>{describeLocation(listing)}</Text>
-            <Text style={styles.detail}>Posted {describeAge(listing.createdAt, now)}</Text>
+            <Text style={styles.detail}>
+              {listing.postedBy ? `Posted by ${listing.postedBy} · ` : "Posted "}
+              {describeAge(listing.createdAt, now)}
+            </Text>
             <Text style={styles.detail}>Last seen {new Date(listing.lastSeenAt).toLocaleString()}</Text>
             {listing.description ? <Text style={styles.description}>{listing.description}</Text> : null}
 
@@ -133,7 +138,8 @@ export function ListingScreen({ id }: { id: number }) {
               </Text>
             ) : null}
 
-            {listing.mine ? (
+            {/* An admin can remove anyone's post; the API checks the role again. */}
+            {listing.mine || profile?.role === "ADMIN" ? (
               <Pressable accessibilityRole="button" onPress={() => void remove()} style={styles.dangerButton}>
                 <Text style={styles.dangerButtonText}>Delete listing</Text>
               </Pressable>

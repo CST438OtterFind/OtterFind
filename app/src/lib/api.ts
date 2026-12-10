@@ -13,6 +13,9 @@ export type AuthSessionResponse = {
   user: { id: number; email: string | null; displayName: string; role: "USER" | "ADMIN" };
 };
 
+/** The signed-in user's own account, as described in docs/openapi.yaml. */
+export type Profile = AuthSessionResponse["user"];
+
 /** A campus building, as described in docs/openapi.yaml. */
 export type Building = {
   id: number;
@@ -50,6 +53,8 @@ export type Listing = {
   createdAt: string;
   /** Whether the signed-in user posted it. */
   mine: boolean;
+  /** The poster's display name. Optional, so a newer app still works against an older API. */
+  postedBy?: string;
 };
 
 /** A person in a conversation, as described in docs/openapi.yaml. */
@@ -139,7 +144,7 @@ type RequestOptions = {
 };
 
 type SendOptions = RequestOptions & {
-  method?: "GET" | "POST" | "DELETE";
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
   body?: unknown;
   /** Whether to send the signed-in user's access token. */
   signedIn?: boolean;
@@ -235,6 +240,25 @@ async function exchangeOAuthSession(path: string, body: OAuthCodeExchange | { id
     throw new ApiError("The server returned an invalid sign-in response. Please try again.", null);
   }
   return response;
+}
+
+/** Loads the signed-in user's account. */
+export function getProfile(options?: RequestOptions): Promise<Profile> {
+  return send<Profile>("/api/users/me", { ...options, signedIn: true });
+}
+
+/**
+ * Changes the signed-in user's display name.
+ *
+ * @throws {@link ApiError} with `fieldErrors` if the name is blank or too long.
+ */
+export function updateDisplayName(displayName: string, options?: RequestOptions): Promise<Profile> {
+  return send<Profile>("/api/users/me", { ...options, method: "PATCH", body: { displayName }, signedIn: true });
+}
+
+/** Deletes the signed-in user's account, listings and messages. This can't be undone. */
+export function deleteAccount(options?: RequestOptions): Promise<void> {
+  return send<void>("/api/users/me", { ...options, method: "DELETE", signedIn: true });
 }
 
 /**

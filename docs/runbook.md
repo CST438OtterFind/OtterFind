@@ -205,8 +205,30 @@ If a secret was committed, rotate it first. Removing it from Git history doesn't
 - **Local:** `docker compose logs -f api`.
 - **Healthy:** `GET /actuator/health` answers 200 with `{"groups":["liveness","readiness"],"status":"UP"}`.
 
-The logs show startup, Flyway migrations and errors with stack traces. The API doesn't yet write one line per
-request with a request ID, so a single request can't be looked up.
+The logs show startup, Flyway migrations, errors with stack traces, and one line per request:
+
+```
+requestId=6159cae3-5901-4e9c-882a-75bb9d70d8be method=GET path=/api/items status=200 ms=17
+```
+
+The same ID comes back in the `X-Request-Id` response header, so to find your own request, run
+`curl -i https://otterfind.onrender.com/actuator/health`, copy the header and search the logs for it.
+
+## Grant or revoke admin
+
+An admin can delete anyone's listing. In Supabase's **SQL Editor**:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'person@example.com';  -- grant
+UPDATE users SET role = 'USER'  WHERE email = 'person@example.com';  -- revoke
+```
+
+It takes effect on the next request; nobody has to sign in again. To show the 403, revoke the role, then delete
+someone else's listing (in the web app, copy `app_jwt` from the browser's local storage):
+
+```sh
+curl -i -X DELETE -H "Authorization: Bearer $TOKEN" https://otterfind.onrender.com/api/items/<id>
+```
 
 ## Database unreachable
 

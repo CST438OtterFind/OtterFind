@@ -49,20 +49,23 @@ data class ListingRow(
     val status: ListingStatus,
     val lastSeenAt: Instant,
     val createdAt: Instant,
+    val ownerName: String,
 )
 
 private const val SELECT_ROWS = """
     SELECT l.id, l.owner_id, l.building_id, b.name AS building_name, l.listing_type, l.category, l.item_name,
-           l.description, l.floor, l.latitude, l.longitude, l.status, l.last_seen_at, l.created_at
+           l.description, l.floor, l.latitude, l.longitude, l.status, l.last_seen_at, l.created_at,
+           u.display_name AS owner_name
     FROM item_listings l
     JOIN buildings b ON b.id = l.building_id
+    JOIN users u ON u.id = l.owner_id
 """
 
 /** Reads and writes listings in Postgres. */
 interface ItemListingRepository : ListCrudRepository<ItemListing, Long> {
-    /** Every active listing, newest first. The ID breaks ties, so the order never changes between calls. */
-    @Query("$SELECT_ROWS WHERE l.status = 'ACTIVE' ORDER BY l.created_at DESC, l.id DESC")
-    fun findActiveRows(): List<ListingRow>
+    /** One page of active listings, newest first. The ID breaks ties, so the order never changes between calls. */
+    @Query("$SELECT_ROWS WHERE l.status = 'ACTIVE' ORDER BY l.created_at DESC, l.id DESC LIMIT :pageSize OFFSET :skip")
+    fun findActiveRows(pageSize: Int, skip: Int): List<ListingRow>
 
     /** One listing, or null if no listing has this ID. */
     @Query("$SELECT_ROWS WHERE l.id = :id")

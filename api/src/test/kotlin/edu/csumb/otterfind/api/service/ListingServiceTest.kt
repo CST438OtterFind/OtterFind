@@ -7,6 +7,7 @@ import edu.csumb.otterfind.api.repository.ListingCategory
 import edu.csumb.otterfind.api.repository.ListingRow
 import edu.csumb.otterfind.api.repository.ListingStatus
 import edu.csumb.otterfind.api.repository.ListingType
+import edu.csumb.otterfind.api.repository.User
 import edu.csumb.otterfind.api.repository.UserRepository
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpStatus
@@ -45,6 +46,7 @@ class ListingServiceTest {
         status = ListingStatus.ACTIVE,
         lastSeenAt = now,
         createdAt = now,
+        ownerName = "Test Otter",
     )
 
     private fun listing(id: Long, ownerId: Long) = ItemListing(
@@ -79,9 +81,14 @@ class ListingServiceTest {
     }
 
     private val users: UserRepository = fake { name, args ->
-        check(name == "existsById") { "Unexpected repository call: $name" }
-        args[0] != DELETED_USER
+        when (name) {
+            "existsById" -> args[0] != DELETED_USER
+            "findById" -> Optional.of(user(args[0] as Long))
+            else -> error("Unexpected repository call: $name")
+        }
     }
+
+    private fun user(id: Long) = User(id, null, "Otter", if (id == ADMIN) "ADMIN" else "USER", "GITHUB", "$id", now)
 
     private val service = ListingService(listings, buildings, users, Clock.fixed(now, ZoneOffset.UTC))
 
@@ -139,6 +146,37 @@ class ListingServiceTest {
     }
 
     @Test
+    fun `an admin can delete someone else's listing`() {
+        service.delete(1, requesterId = ADMIN)
+        assertEquals(listOf(1L), deleted)
+    }
+
+    @Test
+    fun `an admin still can't rewrite someone else's listing`() {
+        assertEquals(HttpStatus.FORBIDDEN, statusOf { service.update(1, request, requesterId = ADMIN) })
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
+    fun `replacing a listing keeps its owner, creation time and last-seen time`() {
+        service.update(1, request.copy(title = "Orange tabby cat"), requesterId = 7)
+
+        val replaced = saved.single()
+        assertEquals("Orange tabby cat", replaced.itemName)
+        assertEquals(1, replaced.id)
+        assertEquals(7, replaced.ownerId)
+        assertEquals(now, replaced.createdAt)
+        assertEquals(now, replaced.lastSeenAt)
+    }
+
+    @Test
+    fun `a page size or offset out of range is refused`() {
+        listOf(0 to 0, MAX_PAGE_SIZE + 1 to 0, 1 to -1).forEach { (limit, offset) ->
+            assertFailsWith<FieldValidationException> { service.list(7, limit, offset) }
+        }
+    }
+
+    @Test
     fun `deleting a missing listing is a 404`() {
         assertEquals(HttpStatus.NOT_FOUND, statusOf { service.delete(MISSING, requesterId = 7) })
     }
@@ -146,5 +184,6 @@ class ListingServiceTest {
     private companion object {
         const val MISSING = 404L
         const val DELETED_USER = 99L
+        const val ADMIN = 5L
     }
 }

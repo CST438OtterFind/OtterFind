@@ -11,7 +11,8 @@ One signed-in user reads or changes another user's data by guessing an ID.
 |---|---|
 | Every route needs a token except health, API docs, the building list and the two sign-in routes | [`SecurityConfig.kt`](../api/src/main/kotlin/edu/csumb/otterfind/api/config/SecurityConfig.kt), [test](../api/src/test/kotlin/edu/csumb/otterfind/api/config/SecurityConfigTest.kt#L84) |
 | The owner and sender come from the token, never from the request body | [listing test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt#L124), [message test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/MessagingApiTest.kt#L178) |
-| Only the poster can delete a listing (403) | [IDOR test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt#L211) |
+| Only the poster can change a listing, and only the poster or an admin can delete it (403) | [delete test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt#L211), [replace test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt) (`you can't replace someone else's listing`) |
+| Account routes take the account from the token, so there is no ID to tamper with | [`UserApiTest.kt`](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/UserApiTest.kt) |
 | A stranger gets 404 on someone else's conversation and can't send to it | [IDOR test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/MessagingApiTest.kt#L232) |
 
 Listings are meant to be readable by every signed-in user, so reading them isn't restricted.
@@ -67,7 +68,9 @@ Someone gains the admin role, or an admin removes data that can't be recovered.
 |---|---|
 | Sign-in always creates a `USER`; a `role` sent by the client is ignored | [GitHub test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/GitHubAuthApiTest.kt#L99), [Google test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/GoogleAuthApiTest.kt#L87) |
 | The database accepts only `USER` or `ADMIN` | [`V3__users.sql`](../api/src/main/resources/db/migration/V3__users.sql) |
-| No route gives an admin any extra power yet, so there is no admin delete to misuse | [`SecurityConfig.kt`](../api/src/main/kotlin/edu/csumb/otterfind/api/config/SecurityConfig.kt) |
+| The only admin power is deleting a listing. The role is read from the database on each call, so revoking it takes effect at once | [grant then revoke test](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt) (`an admin can delete anyone's listing until the role is revoked`) |
+| An admin can't rewrite someone else's post | [`ListingApiTest.kt`](../api/src/test/kotlin/edu/csumb/otterfind/api/controller/ListingApiTest.kt) (`even as an admin`) |
+| Each admin delete is logged with the admin, the listing and its owner | [`ListingService.kt`](../api/src/main/kotlin/edu/csumb/otterfind/api/service/ListingService.kt) |
 
-**Left open:** moderation by an admin (the PRD's third user) isn't built. When it is, it needs a 403 test for
-non-admins and a log line saying who deleted what.
+**Left open:** deletion is permanent, and nothing but the log records what an admin removed. No route grants the
+admin role; it is set in the database ([runbook](runbook.md#grant-or-revoke-admin)).

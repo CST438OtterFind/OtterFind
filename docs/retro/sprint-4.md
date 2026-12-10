@@ -13,10 +13,12 @@ Written 2026-12-09, the last day of the sprint, from GitHub issues, pull request
 
 7 pull requests merged by 12-09 (#43, #56, #58, #64, #65, #66, #70).
 
+Added on the last evening, in a follow-up pull request: profile update and account deletion (PRD-1), admin
+delete, listing edit and pagination in the API, and a log line per request.
+
 ## Not done
 
 - PRD-7 sightings, which is half of the vertical slice. It never had an issue.
-- Profile update and account deletion (PRD-1).
 - Still open: #8, #12, #16, #26, #28, #34, #46, #48, #49, #50, #55 and #60.
 
 ## What the history shows
