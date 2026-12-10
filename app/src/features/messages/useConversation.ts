@@ -6,6 +6,9 @@ import type { Conversation, Message } from "./types";
 
 type Status = "loading" | "ready" | "error";
 
+/** How often an open conversation checks for new messages. */
+export const THREAD_POLL_MS = 4_000;
+
 /** Where a conversation's data comes from. Tests pass their own. */
 export type ConversationApi = {
   get: (conversationId: number) => Promise<Conversation>;
@@ -17,7 +20,8 @@ const API: ConversationApi = { get: (id) => getConversation(id), list: (id) => l
 
 /**
  * Loads one conversation and its messages, and sends new ones. The screen calls `load` when it opens
- * and each time it comes back into view. Messages already on screen stay there while it reloads.
+ * and each time it comes back into view, and `poll` every few seconds while it's open, so the other
+ * person's replies show up without a refresh. Messages already on screen stay there while it reloads.
  *
  * @param conversationId - From the page's address. A bad link gives NaN, which loads as not found.
  * @param api - Where to load from and send to. Tests pass their own.
@@ -32,6 +36,7 @@ export function useConversation(conversationId: number, api: ConversationApi = A
   const latest = useRef(0);
   const mounted = useRef(true);
   const sendingNow = useRef(false);
+  const hasLoaded = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -49,6 +54,7 @@ export function useConversation(conversationId: number, api: ConversationApi = A
         api.list(conversationId),
       ]);
       if (!current()) return;
+      hasLoaded.current = true;
       setConversation(loadedConversation);
       setMessages(loadedMessages);
       setErrorMessage(null);
@@ -58,6 +64,26 @@ export function useConversation(conversationId: number, api: ConversationApi = A
       setErrorMessage(errorText(error, "Something went wrong loading this conversation."));
       setStatus("error");
     }
+  }, [api, conversationId]);
+
+  /**
+   * Checks for new messages without showing anything while it runs. Does nothing until the first load
+   * has worked. A failed check leaves the screen as it is, and the next check tries again. If a load or
+   * a send happened while it ran, its result is out of date and is thrown away.
+   */
+  const poll = useCallback(async () => {
+    if (!hasLoaded.current) return;
+    const startedAt = latest.current;
+    let loadedMessages: Message[];
+    try {
+      loadedMessages = await api.list(conversationId);
+    } catch {
+      return;
+    }
+    if (!mounted.current || latest.current !== startedAt) return;
+    setMessages((current) => (sameMessages(current, loadedMessages) ? current : loadedMessages));
+    setErrorMessage(null);
+    setStatus("ready");
   }, [api, conversationId]);
 
   /**
@@ -79,6 +105,8 @@ export function useConversation(conversationId: number, api: ConversationApi = A
       setSendError(null);
       try {
         const sent = await api.send(conversationId, check.text);
+        // Any load or check still running started before this message existed.
+        latest.current += 1;
         if (mounted.current) setMessages((current) => [...current, sent]);
         return true;
       } catch (error) {
@@ -94,5 +122,10 @@ export function useConversation(conversationId: number, api: ConversationApi = A
 
   const clearSendError = useCallback(() => setSendError(null), []);
 
-  return { conversation, messages, status, errorMessage, load, send, sending, sendError, clearSendError };
+  return { conversation, messages, status, errorMessage, load, poll, send, sending, sendError, clearSendError };
+}
+
+/** Whether two lists hold the same messages. Messages are only ever added at the end, never edited. */
+function sameMessages(a: Message[], b: Message[]): boolean {
+  return a.length === b.length && a.at(-1)?.id === b.at(-1)?.id;
 }

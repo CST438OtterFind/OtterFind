@@ -13,11 +13,12 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/useNow";
+import { usePolling } from "@/lib/usePolling";
 import { colors } from "./colors";
 import { MAX_MESSAGE_LENGTH, type MessageRow, itemSummary, messageRows, messageTime } from "./format";
 import { MessagesHeader } from "./MessagesHeader";
 import { SignInPrompt } from "./SignInPrompt";
-import { useConversation } from "./useConversation";
+import { THREAD_POLL_MS, useConversation } from "./useConversation";
 
 /** A character count appears once a message gets this close to the limit. */
 const SHOW_COUNT_FROM = MAX_MESSAGE_LENGTH - 100;
@@ -35,16 +36,21 @@ export function ConversationScreen({ conversationId }: ConversationScreenProps) 
   const insets = useSafeAreaInsets();
   const now = useNow();
   const { status: session } = useSession();
-  const { conversation, messages, status, errorMessage, load, send, sending, sendError, clearSendError } =
+  const { conversation, messages, status, errorMessage, load, poll, send, sending, sendError, clearSendError } =
     useConversation(conversationId);
   const [draft, setDraft] = useState("");
+  const [focused, setFocused] = useState(false);
   const list = useRef<FlatList<MessageRow>>(null);
 
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       if (session === "signedIn") void load();
+      return () => setFocused(false);
     }, [load, session]),
   );
+  // Picks up the other person's replies while the conversation is open.
+  usePolling(poll, THREAD_POLL_MS, focused && session === "signedIn");
 
   const rows = useMemo(() => messageRows(messages, now), [messages, now]);
   const goBack = () => (router.canGoBack() ? router.back() : router.replace("/messages"));
