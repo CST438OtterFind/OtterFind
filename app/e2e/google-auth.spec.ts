@@ -40,6 +40,11 @@ async function mockGoogle(context: BrowserContext, conflict = false) {
     headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" },
     json: { id: 2, email: "student@example.test", displayName: "Student", role: "USER" },
   }));
+  // The home page's Messages badge. The fake token would get a 401 from the real API and sign the user out.
+  await context.route("**/api/conversations/unread-count", (route) => route.fulfill({
+    headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" },
+    json: { count: 0 },
+  }));
   await context.route("**/api/items", async (route) => route.fulfill({
     headers: { "Access-Control-Allow-Origin": "http://localhost:8081", "Access-Control-Allow-Headers": "authorization" }, json: [],
   }));
