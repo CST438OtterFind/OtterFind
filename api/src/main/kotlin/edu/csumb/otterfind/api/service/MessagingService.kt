@@ -63,9 +63,14 @@ class MessagingService(
     fun markRead(conversationId: Long, callerId: Long, request: MarkReadRequest) {
         requireAccount(callerId)
         rowFor(conversationId, callerId)
-        val messageId = request.lastReadMessageId ?: throw readProblem("Say which message was read.")
-        if (!messageStore.existsByIdAndConversationId(messageId, conversationId)) {
-            throw readProblem("That message isn't in this conversation.")
+        val messageId = request.lastReadMessageId
+        val problem = when {
+            messageId == null -> "Say which message was read."
+            !messageStore.existsByIdAndConversationId(messageId, conversationId) -> "That message isn't in this conversation."
+            else -> null
+        }
+        if (messageId == null || problem != null) {
+            throw FieldValidationException(listOf(FieldProblem("lastReadMessageId", problem ?: "Say which message was read.")))
         }
         conversations.markReadUpTo(conversationId, callerId, messageId)
     }
@@ -104,8 +109,6 @@ class MessagingService(
         if (problem != null) throw FieldValidationException(listOf(FieldProblem("text", problem)))
         return text
     }
-
-    private fun readProblem(message: String) = FieldValidationException(listOf(FieldProblem("lastReadMessageId", message)))
 
     /** The conversation, if [callerId] is in it. A stranger gets the same 404 as for a missing conversation. */
     private fun rowFor(conversationId: Long, callerId: Long): ConversationRow =
